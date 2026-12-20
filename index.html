@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hisaab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f3f1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c0d">
 <meta name="claude:search" content="Hisaab is a shared expense tracker and khata for flatmates and friends. Log rent, eating out, shopping and grocery bills by category, upload a bill photo so Claude reads its line items, and each person ticks what was theirs. Everyone involved confirms or flags each entry, each pair sees a running khata, and it works out the fewest payments to settle up, like Splitwise with item-by-item splitting. Styled as Hisaab, a modern Indian account register: ruled blue lines, a red margin, royal-blue ink, double-ruled totals, ink-stamp confirmations, green for lena and red for dena.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -274,6 +279,20 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
   dialog[open] .sheet{animation:up .28s cubic-bezier(.2,.8,.2,1)}
   @keyframes up{from{translate:0 40px;opacity:.4}}
 }
+.linkish{background:none;border:0;min-height:0;padding:4px 2px;color:var(--mute);font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.mini{font-size:15px;color:var(--mute);margin:14px 0 2px}
+#repeats:not(:empty){margin-bottom:14px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+#repeats .mini{margin-top:0}
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:4px 0 12px}
+.months button{flex-direction:column;gap:4px;min-height:0;padding:8px 2px;border-radius:14px;border-color:transparent;background:none;font-weight:500}
+.months button[aria-pressed=true]{background:var(--tint);border-color:var(--line);color:var(--ink)}
+.mcol{width:56%;height:72px;display:flex;align-items:flex-end}
+.mcol i{display:block;width:100%;min-height:2px;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.months button[aria-pressed=true] .mcol i{background:var(--ink)}
+.months b{font-size:12px;font-variant-numeric:tabular-nums}
+.mlab{font-size:12px;color:var(--mute)}
+#report{display:none}
+@media print{body{background:#fff;padding:0}body>*:not(#report){display:none!important}#report{display:block;color:#000;font:11pt/1.45 var(--sans)}#report h1{font-size:20pt;margin:0 0 4px}#report h2{font-size:13pt;margin:18px 0 6px}#report table{width:100%;border-collapse:collapse}#report th,#report td{text-align:left;padding:4px 6px;border-bottom:1px solid #ccc;vertical-align:top}#report .n{text-align:right;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -359,6 +378,19 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
         <label for="au-pass">Password</label><input id="au-pass" type="password" minlength="6" required autocomplete="new-password">
         <p class="hint" id="au-msg" aria-live="polite"></p>
         <button class="go wide lg" id="au-go" style="margin-top:18px">Create ID</button>
+        <p style="text-align:center;margin:12px 0 0"><button type="button" class="linkish" id="au-forgot" hidden>Forgot password?</button></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- New password, after following a reset link from email -->
+  <section class="band" data-view="reset" aria-labelledby="rs-h" hidden>
+    <div class="panel auth">
+      <h2 id="rs-h">Set a new password</h2>
+      <form id="f-reset">
+        <label for="rs-pass">New password</label><input id="rs-pass" type="password" minlength="6" required autocomplete="new-password">
+        <p class="hint" id="rs-msg" aria-live="polite"></p>
+        <button class="go wide lg" id="rs-go" style="margin-top:18px">Save new password</button>
       </form>
     </div>
   </section>
@@ -404,6 +436,23 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
             <label for="g-new">New group</label>
             <div class="row"><input id="g-new" maxlength="60" placeholder="GYC Flat No. 1471" required style="flex:1 1 200px"><button class="go">Create</button></div>
           </form>
+        </section>
+        <section class="block" aria-labelledby="tg-h" id="tg-block" hidden>
+          <h2 id="tg-h">This group</h2>
+          <form id="f-rename">
+            <label for="g-rename">Group name</label>
+            <div class="row"><input id="g-rename" maxlength="60" required style="flex:1 1 200px"><button>Rename</button></div>
+          </form>
+          <h3 class="mini">People</h3>
+          <div id="g-people"></div>
+          <p class="hint">Removing someone keeps their old bills and what they owe, so settle up first.</p>
+        </section>
+        <section class="block" aria-labelledby="app-h">
+          <h2 id="app-h">Hisaab on your phone</h2>
+          <p class="hint" id="install-hint" style="margin:0 0 10px"></p>
+          <button type="button" class="go" id="install" hidden><i class="ph ph-download-simple" aria-hidden="true"></i>Install app</button>
+          <div style="margin-top:14px"><label class="switch"><input type="checkbox" id="push-on"> Notify me when the app is closed</label></div>
+          <p class="hint" id="push-msg"></p>
         </section>
         <div class="row" style="justify-content:space-between;padding:0 4px"><span class="mute">Logged in as <b id="g-name"></b></span><button type="button" class="warn" id="logout"><i class="ph ph-sign-out" aria-hidden="true"></i>Log out</button></div>
       </div>
@@ -510,6 +559,8 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
           <select id="eq-payer" class="people"></select>
           <label>Split among</label>
           <div class="checks" id="eq-among"></div>
+          <div id="eq-repeat-row" style="margin-top:16px"><label class="switch"><input type="checkbox" id="eq-repeat"> Repeat every month</label>
+            <p class="hint">For rent, Wi-Fi, maid or cook. Hisaab adds it again on this date each month.</p></div>
           <button class="go wide" style="margin-top:16px">Save</button>
         </form>
 
@@ -532,6 +583,7 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
     <div class="narrow">
       <div class="panel">
         <h2 id="act-h">Bills and payments</h2>
+        <div id="repeats"></div>
         <div class="chips" id="filters" role="group" aria-label="Filter"></div>
         <div id="activity"></div>
       </div>
@@ -547,8 +599,12 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
         <div id="khata"><p class="mute">Pick your name at the top.</p></div>
       </div>
       <div class="panel">
-        <h2 id="month-h">My spending this month</h2>
+        <h2 id="month-h">Monthly summary</h2>
         <div id="month"><p class="mute">Pick your name at the top.</p></div>
+        <div class="row" id="month-tools" style="margin-top:14px" hidden>
+          <button type="button" id="csv"><i class="ph ph-file-xls" aria-hidden="true"></i>Download for Excel</button>
+          <button type="button" id="pdf"><i class="ph ph-file-pdf" aria-hidden="true"></i>Save as PDF</button>
+        </div>
       </div>
     </div>
   </section>
@@ -575,6 +631,7 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
 </dialog>
 
 <div id="status" role="status" aria-live="polite"></div>
+<div id="report"></div>
 
 <script src="config.js"></script>
 <script src="settle.js"></script>
@@ -585,6 +642,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmt = p => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const toPaise = v => Math.round(parseFloat(v) * 100);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ym = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const day = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const icon = n => `<i class="ph ph-${n}" aria-hidden="true"></i>`;
 const initials = n => (n || '?').replace(/\(.*\)/, '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -598,6 +656,7 @@ function allowed() {
   if (!CLOUD) return APP;
   if (!CLOUD.ready) return [];
   if (!CLOUD.user) return ['welcome', 'signup', 'login'];
+  if (CLOUD.recovery) return ['reset'];
   return CLOUD.group ? [...APP, 'profile'] : ['profile'];
 }
 function route() {
@@ -607,6 +666,7 @@ function route() {
   document.querySelectorAll('[data-view]').forEach(s => s.hidden = !s.dataset.view.split(' ').includes(v));
   document.querySelectorAll('[data-nav],[data-auth]').forEach(a => (a.dataset.nav || a.dataset.auth) === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (v === 'signup' || v === 'login') authMode(v);
+  if (v === 'profile') { drawApp(); drawPush(); }
   drawHeader();
   scrollTo(0, 0);
 }
@@ -629,7 +689,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme)
 drawTheme();
 
 // ---- storage: shared db on claude.ai, this browser's localStorage elsewhere ----
-const S = { members: {}, expenses: {}, claims: {}, checks: {} };
+const blank = () => ({ members: {}, expenses: {}, claims: {}, checks: {}, repeats: {} });
+const S = blank();
 let put, del;
 const LS = 'flat-settle-v1';
 function useLocal(note) {
@@ -652,10 +713,13 @@ const loadScript = src => new Promise((ok, no) => {
 });
 async function useCloud(cfg) {
   CLOUD = { ready: false, groups: [] };
+  // An expired or already-used password reset link comes back with an error in the address.
+  const linkErr = new URLSearchParams(location.hash.slice(1)).get('error_description');
+  if (linkErr) { history.replaceState(null, '', location.pathname); say(linkErr + '. Ask for a new link from Log in.', 0); }
   route();
   try { await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'); }
   catch { return say('Could not reach Hisaab. Check your internet and reload.', 0); }
-  const sb = window.supabase.createClient(cfg.url, cfg.key);
+  const sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { flowType: 'implicit' } }); // implicit: reset links work on any device
   Object.assign(CLOUD, { sb, user: null, profile: null, group: '' });
   $('add-member').hidden = true; $('add-code').hidden = false; $('nav-profile').hidden = false;
 
@@ -664,6 +728,10 @@ async function useCloud(cfg) {
   put = async (c, id, d) => {
     S[c] = { ...S[c], [id]: d }; render();
     must(await sb.from('docs').upsert({ group_id: CLOUD.group, col: c, id, data: d, updated_at: new Date().toISOString() }));
+    // Phone notifications: the notify function reads the saved row itself and decides who hears about it.
+    const ex = c === 'checks' && S.expenses[d.exp];
+    if (c === 'expenses' || (ex && d.who !== ex.by && (d.state === 'issue' || ex.kind === 'payment')))
+      sb.functions.invoke('notify', { body: { g: CLOUD.group, col: c, id } }).catch(() => {});
   };
   del = async (c, id) => {
     const x = { ...S[c] }; delete x[id]; S[c] = x; render();
@@ -685,7 +753,7 @@ async function useCloud(cfg) {
       let want = ''; try { want = localStorage.getItem(LASTG); } catch {}
       CLOUD.group = (CLOUD.groups.find(g => g.id === want) || CLOUD.groups[0])?.id || '';
     }
-    const next = { members: {}, expenses: {}, claims: {}, checks: {} }, g = CLOUD.group;
+    const next = blank(), g = CLOUD.group;
     if (g) {
       const [ms, docs] = await Promise.all([
         sb.from('group_members').select('user_id,profiles(name,code)').eq('group_id', g).then(must),
@@ -707,7 +775,7 @@ async function useCloud(cfg) {
   CLOUD.pick = id => {
     CLOUD.group = id; last = '';
     try { localStorage.setItem(LASTG, id); } catch {}
-    Object.assign(S, { members: {}, expenses: {}, claims: {}, checks: {} });
+    Object.assign(S, blank());
     if (editing) endEdit();
     return CLOUD.refresh();
   };
@@ -716,9 +784,10 @@ async function useCloud(cfg) {
   // Supabase asks not to call it from inside this callback, hence the setTimeout.
   sb.auth.onAuthStateChange((ev, session) => setTimeout(async () => {
     const u = session?.user || null;
-    if (CLOUD.ready && u?.id === CLOUD.user?.id) return; // just a token refresh
-    Object.assign(CLOUD, { ready: true, user: u, profile: null, groups: [], group: '' });
-    Object.assign(S, { members: {}, expenses: {}, claims: {}, checks: {} }); last = '';
+    if (ev === 'PASSWORD_RECOVERY') CLOUD.recovery = true; // opened from a reset email: ask for a new password first
+    if (CLOUD.ready && u?.id === CLOUD.user?.id) { if (ev === 'PASSWORD_RECOVERY') route(); return; } // just a token refresh
+    Object.assign(CLOUD, { ready: true, user: u, profile: null, groups: [], group: '', recovery: !!u && CLOUD.recovery });
+    Object.assign(S, blank()); last = '';
     me = u?.id || '';
     if (u) { say('Loading…', 0); await poll(); }
     render(); route();
@@ -735,6 +804,7 @@ function authMode(m) {
   $('au-name-row').hidden = !up;
   $('au-pass').autocomplete = up ? 'new-password' : 'current-password';
   $('au-go').textContent = up ? 'Create ID' : 'Log in';
+  $('au-forgot').hidden = up;
   $('au-msg').textContent = ''; $('au-msg').className = 'hint';
 }
 $('f-auth').onsubmit = async e => {
@@ -756,6 +826,30 @@ $('f-auth').onsubmit = async e => {
   finally { $('au-go').disabled = false; }
 };
 
+// Forgotten password: Supabase emails a link back here, which opens "Set a new password".
+$('au-forgot').onclick = async () => {
+  const email = $('au-email').value.trim(), msg = (t, bad) => { $('au-msg').textContent = t; $('au-msg').className = bad ? 'hint bad' : 'hint'; };
+  if (!email || !$('au-email').checkValidity()) { msg('Type your email above, then tap Forgot password.', true); return $('au-email').focus(); }
+  if (!CLOUD?.sb) return msg('Still connecting. Try again in a moment.', true);
+  $('au-forgot').disabled = true;
+  try {
+    const { error } = await CLOUD.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    msg(error ? 'Could not send it: ' + error.message : `If ${email} has a Hisaab ID, a reset link is on its way. Check spam too.`, !!error);
+  } catch (err) { msg('Could not reach Hisaab: ' + err.message, true); }
+  finally { $('au-forgot').disabled = false; }
+};
+$('f-reset').onsubmit = async e => {
+  e.preventDefault();
+  $('rs-go').disabled = true;
+  const { error } = await CLOUD.sb.auth.updateUser({ password: $('rs-pass').value }).catch(err => ({ error: err }));
+  $('rs-go').disabled = false;
+  if (error) { $('rs-msg').textContent = error.message; $('rs-msg').className = 'hint bad'; return; }
+  $('f-reset').reset(); $('rs-msg').textContent = '';
+  CLOUD.recovery = false;
+  say('Password changed. You are logged in.');
+  route();
+};
+
 // ---- account and groups ----
 let leaveArmed = null;
 function drawHeader() {
@@ -774,6 +868,12 @@ function drawGroups() {
   $('pf-h').textContent = profile?.name || ''; $('pf-email').textContent = `${groups.find(g => g.id === group)?.name || 'No group yet'}`;
   $('pf-av').textContent = initials(profile?.name);
   if (!upiDirty) drawUpiForm();
+  // This group: rename it, and remove people who moved out.
+  const g = groups.find(x => x.id === group);
+  $('tg-block').hidden = !g;
+  if (g && document.activeElement !== $('g-rename')) $('g-rename').value = g.name;
+  $('g-people').innerHTML = names().map(p => `<div class="plan-row"><span><b>${esc(p.name)}</b>${p.id === user.id ? ' (you)' : ''}</span>${p.id === user.id ? ''
+    : `<button type="button" class="sm warn" data-rm="${esc(p.id)}">${leaveArmed === 'rm:' + p.id ? 'Tap again to remove' : 'Remove'}</button>`}</div>`).join('');
   $('g-list').innerHTML = groups.length ? groups.map(g => `<div class="gitem${g.id === group ? ' on' : ''}">
       <button type="button" data-g="${esc(g.id)}"><b>${esc(g.name)}</b><span class="mute">${g.n} ${g.n === 1 ? 'person' : 'people'}${g.id === group ? ', open now' : ''}</span></button>
       <button type="button" class="warn" data-leave="${esc(g.id)}">${leaveArmed === g.id ? 'Tap again to leave' : 'Leave'}</button></div>`).join('')
@@ -784,7 +884,35 @@ $('g-copy').onclick = async () => {
   if (!code) return;
   try { await navigator.clipboard.writeText(code); say('Code copied. Send it to your flatmate.'); } catch { say('Your code: ' + code, 0); }
 };
-$('logout').onclick = () => CLOUD.sb.auth.signOut().then(() => { location.hash = 'welcome'; say('Logged out.'); });
+$('logout').onclick = async () => {
+  if (canPush()) await pushOff().catch(() => {}); // this phone stops getting the account's notifications
+  await CLOUD.sb.auth.signOut();
+  location.hash = 'welcome'; say('Logged out.');
+};
+$('f-rename').onsubmit = e => {
+  e.preventDefault();
+  const name = $('g-rename').value.trim();
+  if (!name) return;
+  write(async () => {
+    const { error } = await CLOUD.sb.from('groups').update({ name }).eq('id', CLOUD.group);
+    if (error) throw error;
+    $('g-rename').blur();
+    await CLOUD.refresh();
+  }, `Renamed to “${name}”.`);
+};
+$('g-people').onclick = e => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  const id = b.dataset.rm, key = 'rm:' + id;
+  if (leaveArmed !== key) { leaveArmed = key; drawGroups(); setTimeout(() => { if (leaveArmed === key) { leaveArmed = null; drawGroups(); } }, 4000); return; }
+  leaveArmed = null;
+  write(async () => {
+    const { data, error } = await CLOUD.sb.rpc('remove_member', { g: CLOUD.group, who: id });
+    if (error) throw error;
+    say(`Removed ${data}. Their old bills stay.`);
+    await CLOUD.refresh();
+  });
+};
 $('g-list').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -921,6 +1049,7 @@ function showTab(t) {
     x.setAttribute('aria-pressed', on);
     $('f-' + x.dataset.tab).hidden = !on;
   });
+  $('eq-repeat-row').hidden = !!editing;
 }
 function clearForm(f) {
   $(f).reset();
@@ -985,7 +1114,7 @@ $('bill-file').onchange = e => {
   if (img.src) URL.revokeObjectURL(img.src);
   img.style.display = file ? 'block' : 'none';
   if (file) img.src = URL.createObjectURL(file); else img.removeAttribute('src');
-  $('read-bill').disabled = !file || !sample;
+  $('read-bill').disabled = !file;
 };
 // Phone photos are huge; 1600px is plenty for reading text.
 async function shrink(f) {
@@ -1005,12 +1134,19 @@ Return JSON only, in this shape: {"title": string, "category": string, "items": 
 - title: the restaurant, shop or app name, or "Bill" if unclear.
 - category: one of ${CATS.map(c => '"' + c + '"').join(', ')}. Restaurants and cafes are "Food & outing".
 - Keep item names short and readable. If the image is not a bill, return {"title":"","category":"Other","items":[],"total":0}.`;
+// Without Claude (the hosted site), the photo is read on the phone itself with Tesseract: free, slower, less sure.
+const readLabel = () => sample ? 'Read bill with Claude' : 'Read bill';
+async function readHere(img, btn) {
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const { data } = await Tesseract.recognize(img, 'eng', { logger: m => { if (m.status === 'recognizing text') btn.textContent = `Reading… ${Math.round(m.progress * 100)}%`; } });
+  return Settle.readBill(data.text);
+}
 $('read-bill').onclick = async () => {
-  if (!file || !sample) return;
+  if (!file) return;
   const btn = $('read-bill');
-  btn.disabled = true; btn.textContent = 'Reading…'; $('bill-msg').textContent = '';
+  btn.disabled = true; btn.textContent = 'Reading…'; $('bill-msg').textContent = sample ? '' : 'The first read downloads the reader, so it takes a little longer.';
   try {
-    const v = await sample.json(PROMPT, { images: [await shrink(file)] });
+    const v = sample ? await sample.json(PROMPT, { images: [await shrink(file)] }) : await readHere(await shrink(file), btn);
     // Claude's answer is untrusted input: keep only well-formed lines.
     const items = (Array.isArray(v?.items) ? v.items : [])
       .map(it => ({ id: newId(), name: String(it?.name ?? '').slice(0, 60).trim(), price: Number(it?.price) }))
@@ -1022,17 +1158,17 @@ $('read-bill').onclick = async () => {
     if (isFinite(t) && t > 0) $('bill-total').value = Math.round(t * 100) / 100;
     if (v.title && !$('bill-title').value) $('bill-title').value = String(v.title).slice(0, 60);
     if (CATS.includes(v.category)) $('bill-cat').value = v.category;
-    $('bill-msg').textContent = `Found ${items.length} items. Check them, then save.`;
+    $('bill-msg').textContent = `Found ${items.length} items.${sample ? '' : ' Phone reading makes mistakes, so check names and prices.'} Then save.`;
   } catch (e) {
-    if (e?.code === 'not_granted') { sample = null; btn.hidden = true; $('bill-msg').textContent = 'Bill reading is off. Type the items in.'; }
+    if (e?.code === 'not_granted') { sample = null; $('bill-msg').textContent = 'Claude reading is off. Tap Read bill to read it on your phone instead.'; }
     else $('bill-msg').textContent = e?.code === 'rate_limited' ? 'Too many reads just now. Wait a minute.' : 'Could not read it. Type the items in.';
-  } finally { btn.textContent = 'Read bill with Claude'; btn.disabled = !file || !sample; }
+  } finally { btn.textContent = readLabel(); btn.disabled = !file; }
 };
 (async () => {
   const s = await window.claude?.use?.('sample');
   if (s && (await s.limits?.())?.images) sample = s;
-  if (!sample) { $('read-bill').hidden = true; $('bill-msg').textContent = 'Type the items from the bill below.'; }
-  else $('read-bill').disabled = !file;
+  $('read-bill').textContent = readLabel();
+  $('read-bill').disabled = !file;
 })();
 
 $('f-bill').onsubmit = e => {
@@ -1057,7 +1193,10 @@ $('f-equal').onsubmit = e => {
   if (!payer) { say('Choose who paid.'); return $('eq-payer').focus(); }
   if (!among.length) return say('Pick at least one person to split among.');
   if (!(total > 0)) { say('Enter an amount.'); return $('eq-amount').focus(); }
-  saveEntry({ kind: 'equal', title: $('eq-title').value.trim() || 'Shared expense', cat: $('eq-cat').value, paidBy: payer, total, among }, 'Saved.', 'f-equal');
+  const fields = { kind: 'equal', title: $('eq-title').value.trim() || 'Shared expense', cat: $('eq-cat').value, paidBy: payer, total, among };
+  const monthly = $('eq-repeat').checked && !editing;
+  if (monthly) write(() => put('repeats', newId(), { ...fields, day: Math.min(28, new Date().getDate()), last: ym(), by: myName() }));
+  saveEntry(fields, monthly ? 'Saved. Hisaab adds it again on this date every month.' : 'Saved.', 'f-equal');
 };
 
 const recordPayment = (from, to, total, form) => saveEntry({ kind: 'payment', title: 'Payment', from, to, total }, `Recorded: ${from} paid ${to} ${fmt(total)}.`, form);
@@ -1413,18 +1552,140 @@ function drawKhata(people, mine) {
     : '<p class="mute">No bills between you two yet.</p>');
 }
 
+// ---- monthly summary: your share by month and category, and a copy for Excel or PDF ----
+let month = ym();
+const myShare = (e, mine) => e.kind === 'payment' ? 0 : Settle.shares(e, D.claimsBy[e.id])[mine] || 0;
+const monthName = (m, o = { month: 'long', year: 'numeric' }) => new Date(m + '-01T00:00').toLocaleDateString('en-IN', o);
+const entryName = x => x.kind === 'payment' ? `${x.from} paid ${x.to}` : x.title;
+const stat = x => review(x).map(r => r.n + ': ' + (r.st === 'ok' ? 'confirmed' : r.st === 'issue' ? 'issue: ' + r.note : 'waiting')).join('; ');
+const byCat = (list, mine) => { const by = {}; for (const x of list) { const s = myShare(x, mine); if (s) by[x.cat || 'Other'] = (by[x.cat || 'Other'] || 0) + s; } return Object.entries(by).sort((a, b) => b[1] - a[1]); };
+const monthList = () => D.exps.filter(e => ym(e.at) === month).reverse();
 function drawMonth(mine) {
+  $('month-tools').hidden = !mine;
   if (!mine) { $('month').innerHTML = '<p class="mute">Pick your name at the top.</p>'; return; }
-  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), by = {};
-  for (const e of D.exps) if (e.kind !== 'payment' && e.at >= start) {
-    const s = Settle.shares(e, D.claimsBy[e.id])[mine];
-    if (s) by[e.cat || 'Other'] = (by[e.cat || 'Other'] || 0) + s;
-  }
-  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), total = rows.reduce((t, r) => t + r[1], 0), max = rows[0]?.[1] || 1;
-  $('month').innerHTML = rows.length ? `<div class="khbig">${fmt(total)}</div><p class="mute" style="margin:0 0 6px">Your share of everything in ${now.toLocaleDateString('en-IN', { month: 'long' })}.</p>` +
-    rows.map(([c, v]) => `<div class="strip"><span class="name">${esc(c)}</span><span class="amt">${fmt(v)}</span><span class="bar"><i class="full" style="width:${v / max * 100}%"></i></span></div>`).join('')
-    : '<p class="mute">Nothing this month yet.</p>';
+  const d = new Date(), months = [...Array(6)].map((_, i) => ym(new Date(d.getFullYear(), d.getMonth() - 5 + i, 1)));
+  if (!months.includes(month)) month = months[5];
+  const per = Object.fromEntries(months.map(m => [m, 0]));
+  for (const e of D.exps) { const m = ym(e.at); if (m in per) per[m] += myShare(e, mine); }
+  const list = monthList(), flat = list.reduce((t, e) => t + (e.kind === 'payment' ? 0 : e.total), 0), rows = byCat(list, mine), max = rows[0]?.[1] || 1;
+  const top = Math.max(1, ...Object.values(per)), short = v => '₹' + (v >= 100000 ? (v / 100000).toFixed(v >= 1000000 ? 0 : 1) + 'k' : Math.round(v / 100));
+  $('month').innerHTML = `<div class="months">${months.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === month}" aria-label="${monthName(m)}, ${fmt(per[m])}">
+      <span class="mcol"><i style="height:${per[m] / top * 100}%"></i></span><b>${short(per[m])}</b><span class="mlab">${monthName(m, { month: 'short' })}</span></button>`).join('')}</div>
+    <div class="khbig">${fmt(per[month])}</div><p class="mute" style="margin:0 0 6px">Your share in ${monthName(month)}. The whole flat spent ${fmt(flat)}.</p>` +
+    (rows.length ? rows.map(([c, v]) => `<div class="strip"><span class="name">${esc(c)}</span><span class="amt">${fmt(v)}</span><span class="bar"><i class="full" style="width:${v / max * 100}%"></i></span></div>`).join('')
+      : '<p class="mute">Nothing in this month.</p>');
 }
+$('month').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { month = b.dataset.m; drawMonth(myName()); } };
+$('csv').onclick = () => {
+  const mine = myName(), list = monthList();
+  if (!mine) return;
+  if (!list.length) return say('Nothing in ' + monthName(month) + ' to download.');
+  // A cell starting with = + - @ would run as a formula in Excel, so it gets a leading apostrophe.
+  const cell = v => { if (typeof v === 'number') return String(v); const s = /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [['Date', 'Entry', 'Category', 'Paid by', 'Total (Rs)', 'Your share (Rs)', 'Status'],
+    ...list.map(x => [new Date(x.at).toLocaleDateString('en-CA'), entryName(x), x.kind === 'payment' ? 'Payment' : x.cat || 'Other', x.paidBy || x.from, x.total / 100, x.kind === 'payment' ? '' : myShare(x, mine) / 100, stat(x)])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `hisaab-${month}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+// PDF: the browser's print dialog, with "Save as PDF", prints only this report (see @media print).
+$('pdf').onclick = () => {
+  const mine = myName(), list = monthList(), rows = byCat(list, mine), g = CLOUD?.groups.find(x => x.id === CLOUD.group)?.name;
+  if (!mine) return;
+  $('report').innerHTML = `<h1>Hisaab: ${esc(monthName(month))}</h1><p>${g ? esc(g) + '. ' : ''}Summary for ${esc(mine)}, made ${day(Date.now())}.</p>
+    <h2>Your share: ${fmt(rows.reduce((t, r) => t + r[1], 0))}</h2><table>${rows.map(([c, v]) => `<tr><td>${esc(c)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}</table>
+    <h2>All entries</h2>${list.length ? `<table><thead><tr><th>Date</th><th>Entry</th><th>Paid by</th><th class="n">Total</th><th class="n">Your share</th></tr></thead><tbody>${list.map(x => `<tr><td>${day(x.at)}</td>
+      <td>${esc(entryName(x))}<br><small>${esc(x.kind === 'payment' ? 'Payment' : x.cat || 'Other')}</small></td><td>${esc(x.paidBy || x.from)}</td><td class="n">${fmt(x.total)}</td>
+      <td class="n">${x.kind === 'payment' ? '' : fmt(myShare(x, mine))}</td></tr>`).join('')}</tbody></table>` : '<p>No entries this month.</p>'}`;
+  print();
+};
+
+// ---- monthly bills (rent, Wi-Fi, maid) ----
+// On or after its day each month, whoever opens Hisaab first adds that month's copy. The id is fixed
+// per month, so two phones doing it at once write one entry, and a deleted copy doesn't come back.
+const repeating = new Set();
+function addRepeats() {
+  if (!LOADED) return;
+  const now = new Date(), m = ym();
+  for (const [id, t] of Object.entries(S.repeats)) {
+    if (!(t.last < m) || now.getDate() < t.day || repeating.has(id)) continue;
+    repeating.add(id);
+    const { day: _d, last: _l, ...e } = t;
+    write(async () => {
+      await put('repeats', id, { ...t, last: m });
+      await put('expenses', 'r' + id + m, { ...e, at: Date.now() });
+    }).finally(() => repeating.delete(id));
+  }
+}
+const ord = d => d + (d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th');
+function drawRepeats() {
+  const rs = Object.entries(S.repeats).sort((a, b) => a[1].day - b[1].day);
+  $('repeats').innerHTML = rs.length ? '<h3 class="mini">Added every month</h3>' + rs.map(([id, t]) => `<div class="plan-row"><span><b>${esc(t.title)}</b> ${fmt(t.total)}<br>
+      <span class="who">On the ${ord(t.day)}, paid by ${esc(t.paidBy)}, split among ${t.among.length}</span></span>
+      <button type="button" class="sm warn" data-stop="${esc(id)}">${armed === 'r:' + id ? 'Tap again to stop' : 'Stop'}</button></div>`).join('') : '';
+}
+$('repeats').onclick = e => {
+  const b = e.target.closest('[data-stop]');
+  if (!b) return;
+  const id = b.dataset.stop, key = 'r:' + id;
+  if (armed !== key) { armed = key; drawRepeats(); setTimeout(() => { if (armed === key) { armed = null; drawRepeats(); } }, 4000); return; }
+  armed = null;
+  write(() => del('repeats', id), 'Stopped. Months already added stay.');
+};
+
+// ---- Hisaab as an app: install it, and phone notifications with the app closed ----
+if ('serviceWorker' in navigator && isSecureContext && !window.claude?.use) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEv = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; drawApp(); });
+addEventListener('appinstalled', () => { installEv = null; drawApp(); say('Installed. Open Hisaab from your home screen.'); });
+function drawApp() {
+  $('install').hidden = !installEv;
+  $('install-hint').textContent = standalone() ? "You're using the installed app." : installEv ? 'Put Hisaab on your home screen. It opens full screen, like any app.'
+    : iOS ? 'On iPhone or iPad: tap Share, then Add to Home Screen.' : 'In your browser menu, tap Install app or Add to Home screen.';
+}
+$('install').onclick = async () => { if (!installEv) return; installEv.prompt(); await installEv.userChoice; installEv = null; drawApp(); };
+
+// The browser subscribes to push and stores it in push_subs; supabase/functions/notify sends the messages.
+const canPush = () => !!CLOUD?.user && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && isSecureContext;
+async function pushSub() { const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+async function pushOff() {
+  const s = await pushSub();
+  if (!s) return;
+  await CLOUD.sb.from('push_subs').delete().eq('endpoint', s.endpoint);
+  await s.unsubscribe();
+}
+async function drawPush() {
+  const box = $('push-on'), msg = $('push-msg');
+  box.disabled = !canPush();
+  if (box.disabled) { box.checked = false; msg.textContent = iOS && !standalone() ? 'On iPhone, install Hisaab first (Share, Add to Home Screen), then turn this on in the app.' : 'This browser cannot show notifications.'; return; }
+  box.checked = Notification.permission === 'granted' && !!(await pushSub().catch(() => null));
+  msg.textContent = Notification.permission === 'denied' ? 'Notifications are blocked for Hisaab. Allow them in your browser or phone settings, then try again.'
+    : 'When a flatmate adds a bill, says they paid you, or answers a payment you made.';
+}
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+$('push-on').onchange = async e => {
+  const on = e.target.checked;
+  e.target.disabled = true;
+  try {
+    if (!on) { await pushOff(); say('Notifications off on this phone.'); }
+    else {
+      if (await Notification.requestPermission() !== 'granted') throw new Error('notifications were not allowed');
+      const reg = await navigator.serviceWorker.ready;
+      const { data, error } = await CLOUD.sb.functions.invoke('notify', { body: { key: true } });
+      if (error || !data?.key) throw error || new Error('the notification service is not set up');
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(data.key) });
+      const { endpoint, keys } = sub.toJSON();
+      const { error: err } = await CLOUD.sb.from('push_subs').upsert({ endpoint, keys, user_id: CLOUD.user.id });
+      if (err) throw err;
+      say('Notifications on. You will hear about bills and payments even with Hisaab closed.');
+    }
+  } catch (err) { say('Could not change notifications: ' + (err?.message || err), 0); }
+  drawPush();
+};
 
 function drawFilters(mine) {
   const n = mine ? D.exps.filter(needsMe).length : 0;
@@ -1481,13 +1742,16 @@ function render() {
   notify(mine);
   drawKhata(people, mine);
   drawMonth(mine);
+  drawRepeats();
   drawFilters(mine);
   drawActivity();
+  $('eq-repeat-row').hidden = !!editing;
+  addRepeats();
 }
 
 addEventListener('claude:export', e => e.detail.setRows('#activity', D.exps.map(x => ({
   Date: day(x.at), Entry: x.kind === 'payment' ? `${x.from} paid ${x.to}` : x.title, Category: x.cat || '', 'Paid by': x.paidBy || x.from,
-  Total: fmt(x.total), Status: review(x).map(r => r.n + ': ' + (r.st === 'ok' ? 'confirmed' : r.st === 'issue' ? 'issue: ' + r.note : 'waiting')).join('; '),
+  Total: fmt(x.total), Status: stat(x),
 }))));
 
 connect();

@@ -92,6 +92,32 @@
     return JSON.stringify([e.kind === 'payment' ? e.from : e.paidBy, e.total, Object.keys(s).sort().map(n => [n, s[n]])]);
   }
 
-  const api = { shares, balances, settle, pair, involved, sig };
+
+  // Items and total from the text read off a bill photo in the browser (OCR). OCR text is messy,
+  // so this keeps only lines that end in a price and drops tax, charges and totals. Prices in rupees.
+  function readBill(text) {
+    const skip = /total|tax|gst|vat|service|deliver|packing|packag|handling|discount|round|amount|cash|change|balance|paid|tip|saving|saved|bill no|invoice|date|time|table|phone|tel\b|fssai|cover/i;
+    const isTotal = /grand\s*total|net\s*(amount|payable|total)|total\s*(amount|payable|due)|amount\s*(payable|paid|due)|to\s*pay|bill\s*total|^total\b/i;
+    const items = [];
+    let total = 0;
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.replace(/[|_~]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const m = line.match(/(\d[\d,]*(?:\.\d{1,2})?)\s*\/?-?$/);
+      if (!m) continue;
+      const price = parseFloat(m[1].replace(/,/g, ''));
+      if (!(price > 0 && price < 1e6)) continue;
+      if (isTotal.test(line)) { total = Math.max(total, price); continue; }
+      if (skip.test(line)) continue;
+      const name = line.slice(0, m.index)
+        .replace(/(\s*(rs\.?|inr|₹|x|×|@|nos?|pcs?|qty)?\s*[\d.,]+)+\s*(rs\.?|inr|₹)?\s*$/i, '') // qty and rate columns
+        .replace(/\s*(rs\.?|inr|₹)\s*$/i, '')
+        .replace(/^\d{1,2}\s*[.)x×-]?\s+(?=\D)/i, '') // serial number or "2 x"
+        .replace(/[^\p{L}\p{N})]+$/u, '').trim();
+      if ((name.match(/\p{L}/gu) || []).length >= 2) items.push({ name: name.slice(0, 60), price });
+    }
+    return { title: '', category: '', items, total };
+  }
+
+  const api = { shares, balances, settle, pair, involved, sig, readBill };
   if (typeof module !== 'undefined') module.exports = api; else root.Settle = api;
 })(this);
