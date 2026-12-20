@@ -240,6 +240,9 @@ dialog::backdrop{background:rgb(8 9 10/.55)}
 @media(max-width:860px){.feature{grid-template-columns:minmax(0,1fr)}.feature .big-tile{min-height:220px}}
 .foot{margin-top:clamp(40px,7vw,72px);padding:24px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 .auth{max-width:440px;margin:clamp(4px,4vw,40px) auto 0}
+#au-google{margin-top:16px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:18px 0 2px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 
 /* bottom dock on phones with a raised Add; pill tabs under the header on wide screens */
 nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
@@ -372,6 +375,10 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
     <div class="panel auth">
       <nav class="seg" aria-label="Account"><a href="#signup" data-auth="signup">Create ID</a><a href="#login" data-auth="login">Log in</a></nav>
       <h2 id="au-h" style="margin-top:12px">Create your Hisaab ID</h2>
+      <div id="au-google-box" hidden>
+        <button type="button" class="wide lg" id="au-google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+        <p class="or">or with email</p>
+      </div>
       <form id="f-auth">
         <div id="au-name-row"><label for="au-name">Your name</label><input id="au-name" autocomplete="name" maxlength="40" placeholder="Akshat"></div>
         <label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" inputmode="email" required>
@@ -714,12 +721,20 @@ const loadScript = src => new Promise((ok, no) => {
 async function useCloud(cfg) {
   CLOUD = { ready: false, groups: [] };
   // An expired or already-used password reset link comes back with an error in the address.
-  const linkErr = new URLSearchParams(location.hash.slice(1)).get('error_description');
-  if (linkErr) { history.replaceState(null, '', location.pathname); say(linkErr + '. Ask for a new link from Log in.', 0); }
+  // A cancelled Google login comes back the same way, in the address or after the #.
+  const back = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  const linkErr = back.get('error_description');
+  if (linkErr) {
+    history.replaceState(null, '', location.pathname);
+    say(linkErr + (back.get('error_code') === 'otp_expired' ? '. Ask for a new link from Log in.' : '.'), 0);
+  }
   route();
   try { await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'); }
   catch { return say('Could not reach Hisaab. Check your internet and reload.', 0); }
   const sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { flowType: 'implicit' } }); // implicit: reset links work on any device
+  // The Google button shows only once Google is switched on in Supabase (Authentication > Sign In / Providers).
+  fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.key } }).then(r => r.json())
+    .then(s => { $('au-google-box').hidden = !s.external?.google; }).catch(() => {});
   Object.assign(CLOUD, { sb, user: null, profile: null, group: '' });
   $('add-member').hidden = true; $('add-code').hidden = false; $('nav-profile').hidden = false;
 
@@ -824,6 +839,17 @@ $('f-auth').onsubmit = async e => {
     say(up ? `Welcome, ${name}! Your person code is on your Profile.` : 'Logged in.');
   } catch (err) { msg('Could not reach Hisaab: ' + err.message); }
   finally { $('au-go').disabled = false; }
+};
+
+// Google: Supabase sends them to Google and back here. A first-time Google user gets a profile
+// named after their Google name (the on_signup trigger in supabase.sql reads it).
+$('au-google').onclick = async () => {
+  const msg = t => { $('au-msg').textContent = t; $('au-msg').className = 'hint bad'; };
+  if (!CLOUD?.sb) return msg('Still connecting. Try again in a moment.');
+  $('au-google').disabled = true;
+  const { error } = await CLOUD.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })
+    .catch(err => ({ error: err }));
+  if (error) { $('au-google').disabled = false; msg('Could not open Google: ' + error.message); }
 };
 
 // Forgotten password: Supabase emails a link back here, which opens "Set a new password".
