@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hisaab</title>
+<meta name="claude:search" content="Hisaab is a shared expense tracker and khata for flatmates and friends. Log rent, eating out, shopping and grocery bills by category, upload a bill photo so Claude reads its line items, and each person ticks what was theirs. Everyone involved confirms or flags each entry, each pair sees a running khata, and it works out the fewest payments to settle up, like Splitwise with item-by-item splitting. Styled as Hisaab, a modern Indian account register: ruled blue lines, a red margin, royal-blue ink, double-ruled totals, ink-stamp confirmations, green for lena and red for dena.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Hisaab brand tokens: a ruled account register, royal-blue ink, red margin, lena green, dena red, haldi yellow */
+:root{color-scheme:light dark;
+  --paper:light-dark(#fbfcfe,#0d1422);--card:light-dark(#fff,#131c2e);--tint:light-dark(#eef2f9,#1a2438);
+  --rule:light-dark(#dde6f3,#18233a);--margin:light-dark(#ec9a9a,#6b2a33);
+  --ink:light-dark(#141b2d,#e8edf8);--mute:light-dark(#4a5568,#a9b4c9);--line:light-dark(#d3dceb,#27324a);
+  --pri:light-dark(#1f3a93,#9db1ff);--onpri:light-dark(#fff,#0d1422);
+  --pos:light-dark(#1d7a3a,#62d48e);--neg:light-dark(#c62828,#ff8a80);
+  --haldi:#f2a516;--panel:var(--card);--nav:64px;--r:8px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{color:var(--ink);font:17px/1.55 Mukta,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 16px);
+  background-color:var(--paper);
+  /* red double margin line + blue ruled lines of a register page */
+  background-image:
+    linear-gradient(90deg,transparent 10px,var(--margin) 10px 11px,transparent 11px 14px,var(--margin) 14px 15px,transparent 15px),
+    repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px)}
+h1,h2,.big,.khbig{font-family:"Baloo 2",Mukta,system-ui,sans-serif;margin:0}
+h1{font-size:clamp(30px,4.5vw,40px);font-weight:700;line-height:1;color:var(--pri)}
+h2{font-size:21px;font-weight:600;line-height:1.2;margin:0 0 12px}
+a{color:var(--pri)}
+.band{padding-block:clamp(16px,3vw,32px);padding-left:max(5vw,24px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.narrow{max-width:760px;margin:0 auto;display:grid;gap:16px}
+header.band{padding-bottom:0}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header label{margin-top:0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:40px;height:40px;flex:none}
+.sub{margin:2px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sub{display:none}header .wrap{flex-wrap:nowrap;align-items:center}header .wrap>div:last-child{width:40%!important;flex:none}header label{display:none}h1{font-size:28px}.brand svg{width:32px;height:32px}.strip{grid-template-columns:minmax(0,6em) minmax(48px,1fr) auto}}
+
+/* cards are slips of paper: flat, a hairline edge, a 1px bottom lip */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 1px 0 var(--line)}
+
+/* readout: the running total, double-ruled like the total line in a bahi-khata */
+.readout{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:var(--r);padding:22px 24px;display:flex;flex-direction:column;gap:12px;min-height:220px}
+.readout.owe{border-left-color:var(--neg)}
+.readout.get{border-left-color:var(--pos)}
+.readout .big{margin-right:96px;font-size:clamp(30px,4.6vw,44px);font-weight:700;line-height:1.1;align-self:start;padding-bottom:4px;border-bottom:4px double currentColor}
+.readout.owe .big{color:var(--neg)}
+.readout.get .big{color:var(--pos)}
+.readout p{margin:0;color:var(--mute)}
+.readout .row{margin-top:auto}
+.readout .btn.solid{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.stamp{position:absolute;top:16px;right:16px;transform:rotate(-8deg);font:700 18px/1 "Baloo 2",sans-serif;padding:6px 10px 3px;border:2.5px solid currentColor;border-radius:6px;opacity:.85;color:var(--mute)}
+.readout.owe .stamp{color:var(--neg)}.readout.get .stamp{color:var(--pos)}
+.stamp:empty{display:none}
+@media(max-width:600px){.stamp{top:12px;right:12px;font-size:15px}.readout .big{margin-right:64px}}
+@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.strip .bar{grid-column:1/-1;grid-row:2}}
+
+/* balance strips */
+.strip{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.strip:last-child{border:0}
+.bar{height:8px;background:var(--tint);border-radius:2px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:50%;background:var(--pos)}
+.bar i.neg{background:var(--neg);right:50%;left:auto}
+.bar i.full{left:0;background:var(--pri)}
+.amt{text-align:end;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mute{color:var(--mute);font-size:15px}
+
+/* controls */
+label{display:block;font-size:15px;font-weight:600;margin:14px 0 6px}
+input,select,button,.btn{font:inherit;font-size:16px}
+input,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input:hover,select:hover{border-color:var(--mute)}
+input:focus,select:focus{border-color:var(--pri)}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--pri)}
+input[type=file]{padding:8px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600;text-decoration:none;line-height:1.2}
+button:hover,.btn:hover{border-color:var(--ink)}
+.go{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.go:hover{border-color:var(--pri);filter:brightness(1.12)}
+.warn{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}
+.warn:hover{border-color:var(--neg)}
+.wide{width:100%}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+button.mine[aria-pressed=true]{background:var(--pos);border-color:var(--pos);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.seg button{border:0;border-radius:0;background:var(--card);padding:8px 4px;font-size:16px;color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{font-weight:500;border-radius:999px;padding:6px 14px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.checks label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400;font-size:17px;min-height:44px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 7em 44px;gap:6px;margin-bottom:6px}
+.line.head{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.line button{padding:0}
+.hint{font-size:15px;color:var(--mute);margin:6px 0 0}
+
+/* entries: ledger lines */
+.card{border-top:1px solid var(--line);padding:16px 0}
+.card:first-child{border:0;padding-top:0}
+.card h3{font:600 19px/1.25 "Baloo 2",Mukta,sans-serif;margin:0;display:flex;justify-content:space-between;gap:12px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto 6.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.who{font-size:14px;color:var(--mute)}
+/* confirmations look like ink stamps */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;padding:2px 8px;border-radius:4px;margin:8px 4px 0 0;border:1.5px dashed var(--line);color:var(--mute)}
+.tag.ok{border:1.5px solid var(--pos);color:var(--pos)}
+.tag.bad{border:1.5px solid var(--neg);color:var(--neg)}
+.tag svg{width:14px;height:14px}
+.pay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line)}
+.pay:last-child{border:0}
+.note{border-radius:6px;padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.note.soft{background:var(--tint)}
+.note.danger{border:1.5px solid var(--neg);color:var(--ink);background:color-mix(in srgb,var(--neg) 7%,var(--card))}
+.empty{text-align:center;padding:24px 8px}
+.empty p{margin:0 0 12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+th:nth-child(n+3),td:nth-child(n+3){text-align:end;white-space:nowrap}
+.scroll{overflow-x:auto}
+.khbig{font-size:30px;font-weight:700;line-height:1.1;margin:8px 0 12px;display:inline-block;border-bottom:4px double currentColor;padding-bottom:2px}
+#preview{max-width:100%;max-height:220px;border-radius:6px;margin-top:8px;display:none}
+#bill-msg:empty{display:none}
+
+/* tab bar: bottom on phones, under the header on wide screens */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:var(--nav);color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
+nav.tabs a[aria-current=page]{color:var(--pri)}
+nav.tabs a[aria-current=page]::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--pri);border-radius:0 0 3px 3px}
+nav.tabs svg{width:24px;height:24px}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--haldi);color:#1a1300;font-size:13px;font-weight:700;line-height:20px;text-align:center}
+@media(min-width:821px){
+  body{padding-bottom:32px}
+  nav.tabs{position:sticky;top:0;bottom:auto;margin-top:16px;display:flex;gap:4px;border-top:0;border-bottom:1px solid var(--line);padding:0 max(5vw,24px)}
+  nav.tabs a{flex-direction:row;gap:8px;min-height:52px;padding:0 16px;font-size:16px}
+  nav.tabs a[aria-current=page]::after{top:auto;bottom:-1px;left:12px;right:12px;border-radius:3px 3px 0 0}
+  nav.tabs svg{width:20px;height:20px}
+  .badge{position:static}
+}
+
+/* toast */
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 12px);width:min(520px,calc(100% - 32px));z-index:20;background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:6px;font-size:16px;white-space:pre-line;border-left:5px solid var(--haldi)}
+#status:empty{display:none}
+@media(min-width:821px){#status{bottom:24px}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  button,.btn,nav.tabs a{transition:background-color .15s,border-color .15s,color .15s,filter .15s}
+  button:active,.btn:active{transform:translateY(1px)}
+  #status{animation:rise .2s ease-out}
+  @keyframes rise{from{opacity:0;translate:0 8px}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-bills" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-khata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H20v-3"/><path d="M8 7h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
+</svg>
+
+<header class="band">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="2" width="32" height="36" rx="5" style="fill:var(--pri)"/><path d="M11 2v36" stroke="#ec9a9a" stroke-width="2"/><path d="M15 2v36" stroke="#ec9a9a" stroke-width="1"/><text x="26" y="28" text-anchor="middle" font-family="Mukta,sans-serif" font-weight="700" font-size="21" style="fill:var(--onpri)">₹</text></svg>
+      <div>
+        <h1>Hisaab</h1>
+        <p class="mute sub">The flat's khata. Split by item, settle in the fewest payments.</p>
+      </div>
+    </div>
+    <div style="width:min(240px,100%)">
+      <label for="me">I am</label>
+      <select id="me" aria-label="I am"><option value="">Choose your name</option></select>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#home" data-nav="home"><svg aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+  <a href="#add" data-nav="add"><svg aria-hidden="true"><use href="#i-add"/></svg>Add</a>
+  <a href="#bills" data-nav="bills"><svg aria-hidden="true"><use href="#i-bills"/></svg>Bills<span class="badge" id="badge" hidden></span></a>
+  <a href="#khata" data-nav="khata"><svg aria-hidden="true"><use href="#i-khata"/></svg>Khata</a>
+</nav>
+
+<main>
+  <!-- Home -->
+  <section class="band" data-view="home" aria-label="Home">
+    <div class="wrap top">
+      <div class="readout" id="readout">
+        <span class="stamp" id="stamp" aria-hidden="true"></span>
+        <div class="big" id="headline">Add your flatmates to start</div>
+        <p id="subline">Everyone's balance shows here once bills are in.</p>
+        <div class="row">
+          <button type="button" class="btn solid" id="review" hidden></button>
+          <a class="btn" href="#add">Add a bill</a>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Balances</h2>
+        <div id="strips"><p class="mute">No one yet. Add yourself and your flatmates below.</p></div>
+        <form class="row" id="add-member" style="margin-top:12px">
+          <input id="member-name" placeholder="Flatmate's name" maxlength="30" aria-label="Flatmate's name" style="flex:1 1 160px">
+          <button>Add person</button>
+        </form>
+      </div>
+    </div>
+    <div class="wrap top" style="margin-top:16px">
+      <section class="panel" aria-labelledby="plan-h" style="grid-column:1/-1">
+        <h2 id="plan-h">Fewest payments to settle up</h2>
+        <div id="plan"><p class="mute">Nothing to settle.</p></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between">
+          <span class="row"><button type="button" id="copy">Copy summary for WhatsApp</button><button type="button" id="invite" hidden>Copy invite link</button></span>
+          <button type="button" class="warn" id="fresh">Start fresh</button>
+        </div>
+        <div class="note danger" id="fresh-ask" hidden style="margin-top:12px">
+          <span id="fresh-t"></span>
+          <span class="row"><button type="button" class="warn" id="fresh-yes">Delete everything</button><button type="button" id="fresh-no">Cancel</button></span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Add -->
+  <section class="band" data-view="add" aria-labelledby="add-h" hidden>
+    <div class="narrow">
+      <div class="panel">
+        <h2 id="add-h">Add an entry</h2>
+        <div class="note soft" id="editing" hidden style="margin-bottom:12px"><span id="editing-t">Editing</span><button type="button" id="edit-cancel">Cancel</button></div>
+        <div class="seg" role="group" aria-label="Kind of entry">
+          <button type="button" data-tab="bill" aria-pressed="true">By items</button>
+          <button type="button" data-tab="equal" aria-pressed="false">Equally</button>
+          <button type="button" data-tab="payment" aria-pressed="false">Payment</button>
+        </div>
+
+        <form id="f-bill">
+          <p class="hint">Restaurant, grocery or shopping bill. Each person ticks what they had.</p>
+          <label for="bill-file">Photo of the bill</label>
+          <input type="file" id="bill-file" accept="image/*">
+          <img id="preview" alt="Bill preview">
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="go" id="read-bill" disabled>Read bill with Claude</button>
+            <span class="mute" id="bill-msg" aria-live="polite"></span>
+          </div>
+          <label for="bill-title">What was it</label>
+          <input id="bill-title" placeholder="Dinner at Barbeque Nation, Blinkit order" maxlength="60">
+          <div class="two">
+            <div><label for="bill-payer">Paid by</label><select id="bill-payer" class="people"></select></div>
+            <div><label for="bill-cat">Category</label>
+              <select id="bill-cat" class="cats"><option>Food &amp; outing</option><option selected>Groceries</option><option>Shopping</option><option>Rent &amp; bills</option><option>Travel</option><option>Other</option></select></div>
+          </div>
+          <label>Items</label>
+          <div class="line head" aria-hidden="true"><span>Item</span><span>Price (₹)</span><span></span></div>
+          <div id="lines"></div>
+          <button type="button" id="add-line">+ Add line</button>
+          <label for="bill-total">Bill total incl. tax, service and delivery (₹)</label>
+          <input id="bill-total" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Leave empty to use the sum of items" aria-describedby="total-hint">
+          <p class="hint" id="total-hint">Items nobody ticks stay with the payer. Tax, service charge, delivery and discounts are shared in proportion.</p>
+          <button class="go wide" style="margin-top:16px">Save bill</button>
+        </form>
+
+        <form id="f-equal" hidden>
+          <label for="eq-title">What was it</label>
+          <input id="eq-title" placeholder="Rent, Wi-Fi, movie tickets, cab" maxlength="60">
+          <div class="two">
+            <div><label for="eq-amount">Amount (₹)</label><input id="eq-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
+            <div><label for="eq-cat">Category</label>
+              <select id="eq-cat" class="cats"><option>Food &amp; outing</option><option>Groceries</option><option>Shopping</option><option selected>Rent &amp; bills</option><option>Travel</option><option>Other</option></select></div>
+          </div>
+          <label for="eq-payer">Paid by</label>
+          <select id="eq-payer" class="people"></select>
+          <label>Split among</label>
+          <div class="checks" id="eq-among"></div>
+          <button class="go wide" style="margin-top:16px">Save</button>
+        </form>
+
+        <form id="f-payment" hidden>
+          <p class="hint">Record money one person gave another, in cash or UPI.</p>
+          <div class="two">
+            <div><label for="pay-from">Who paid</label><select id="pay-from" class="people"></select></div>
+            <div><label for="pay-to">To</label><select id="pay-to" class="people"></select></div>
+          </div>
+          <label for="pay-amount">Amount (₹)</label>
+          <input id="pay-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+          <button class="go wide" style="margin-top:16px">Record payment</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bills -->
+  <section class="band" data-view="bills" aria-labelledby="act-h" id="act" hidden>
+    <div class="narrow">
+      <div class="panel">
+        <h2 id="act-h">Bills and payments</h2>
+        <div class="chips" id="filters" role="group" aria-label="Filter"></div>
+        <div id="activity"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Khata -->
+  <section class="band" data-view="khata" aria-label="Khata" hidden>
+    <div class="narrow">
+      <div class="panel">
+        <h2 id="kh-h">My khata with</h2>
+        <select id="kh-with" aria-labelledby="kh-h"></select>
+        <div id="khata"><p class="mute">Pick your name at the top.</p></div>
+      </div>
+      <div class="panel">
+        <h2 id="month-h">My spending this month</h2>
+        <div id="month"><p class="mute">Pick your name at the top.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="settle.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = p => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const toPaise = v => Math.round(parseFloat(v) * 100);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const day = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const say = (msg, ms = 4000) => { $('status').textContent = msg; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('status').textContent = '', ms); };
+
+// ---- views: #home #add #bills #khata, so the back button and shared links work ----
+const VIEWS = ['home', 'add', 'bills', 'khata'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
+  document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+const go = v => { if (location.hash !== '#' + v) location.hash = v; else route(); };
+addEventListener('hashchange', route);
+route();
+
+// ---- storage: shared db on claude.ai, this browser's localStorage elsewhere ----
+const S = { members: {}, expenses: {}, claims: {}, checks: {} };
+let put, del;
+const LS = 'flat-settle-v1';
+function useLocal(note) {
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem(LS)) || {}; } catch {}
+  for (const c in S) S[c] = local[c] || {};
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} render(); };
+  put = async (c, id, d) => { S[c] = { ...S[c], [id]: d }; save(); };
+  del = async (c, id) => { const x = { ...S[c] }; delete x[id]; S[c] = x; save(); };
+  if (note) say(note, 8000);
+  render();
+}
+// Own Supabase database (config.js). Each flat is a random key in the invite link (?flat=...);
+// the database's row-level security only serves rows whose key matches the x-flat-key header.
+function useCloud(cfg) {
+  const url = new URL(location.href);
+  let key = url.searchParams.get('flat');
+  try { key ||= localStorage.getItem(LS + '-flat'); } catch {}
+  const fresh = !key;
+  if (fresh) key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
+  if (!/^[\w-]{20,64}$/.test(key)) return useLocal('That invite link looks broken, so entries save on this device only.');
+  try { localStorage.setItem(LS + '-flat', key); } catch {}
+  url.searchParams.set('flat', key);
+  history.replaceState(null, '', url);
+  $('invite').hidden = false;
+
+  const base = cfg.url.replace(/\/+$/, '') + '/rest/v1/docs';
+  const H = { apikey: cfg.key, 'x-flat-key': key, 'Content-Type': 'application/json',
+    ...(cfg.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + cfg.key } : {}) };
+  const req = async (u, opt = {}) => {
+    const r = await fetch(u, { ...opt, headers: { ...H, ...opt.headers } });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 200) || 'error ' + r.status);
+    return r;
+  };
+  let last = '';
+  const load = async () => {
+    const rows = await (await req(base + '?select=col,id,data')).json();
+    const next = { members: {}, expenses: {}, claims: {}, checks: {} };
+    for (const r of rows) if (next[r.col]) next[r.col][r.id] = r.data;
+    const now = JSON.stringify(next);
+    if (now === last) return; // nothing new: don't redraw under someone's fingers
+    last = now; Object.assign(S, next); render();
+  };
+  // Show the change at once; if the save fails, write() says so and the next poll restores the truth.
+  put = async (c, id, d) => {
+    S[c] = { ...S[c], [id]: d }; render();
+    await req(base, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ flat_key: key, col: c, id, data: d, updated_at: new Date().toISOString() }) });
+  };
+  del = async (c, id) => {
+    const x = { ...S[c] }; delete x[id]; S[c] = x; render();
+    await req(`${base}?col=eq.${encodeURIComponent(c)}&id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  };
+  say(fresh ? 'New flat created. Tap "Copy invite link" and send it to your flatmates.' : 'Loading your flat…', fresh ? 8000 : 0);
+  const poll = () => load().then(() => { if (/Loading your flat|Could not reach/.test($('status').textContent)) say(''); })
+    .catch(e => say('Could not reach the database: ' + e.message, 0));
+  poll();
+  // shortcut: polls every 5 s instead of realtime; switch to Supabase Realtime if the flat gets busy.
+  setInterval(() => { if (!document.hidden) poll(); }, 5000);
+  addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  render();
+}
+$('invite').onclick = async () => {
+  const u = new URL(location.href); u.hash = '';
+  try { await navigator.clipboard.writeText(u.href); say('Invite link copied. Anyone with this link can see and edit this flat, so share it only with flatmates.'); }
+  catch { say(u.href, 0); }
+};
+
+async function connect() {
+  const cfg = window.HISAAB_DB;
+  if (!window.claude?.use) return cfg?.url && cfg?.key ? useCloud(cfg) : useLocal();
+  say('Connecting to shared storage…', 0);
+  const db = await window.claude.use('db');
+  if (!db) return useLocal('Shared storage is unavailable here, so entries save on this device only.');
+  put = (c, id, d) => db.doc(c + '/' + id).set(d);
+  del = (c, id) => db.doc(c + '/' + id).delete();
+  const waiting = new Set(Object.keys(S));
+  const timer = setTimeout(() => say('Still loading. Check your connection; nothing is lost.', 0), 10000);
+  for (const c of Object.keys(S)) {
+    db.collection(c).onSnapshot(snap => {
+      S[c] = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+      waiting.delete(c);
+      if (!waiting.size) { clearTimeout(timer); if (/Connecting|Still/.test($('status').textContent)) say(''); }
+      render();
+    }, err => { clearTimeout(timer); say('Could not load data: ' + (err?.message || err), 0); });
+  }
+}
+async function write(fn, ok) {
+  try { await fn(); if (ok) say(ok); }
+  catch (e) { say('Not saved: ' + (e?.message || 'you may only have view access'), 0); }
+}
+
+// ---- who am I (a per-device convenience) ----
+let me = '';
+try { me = localStorage.getItem(LS + '-me') || ''; } catch {}
+const setMe = id => { me = id; try { localStorage.setItem(LS + '-me', me); } catch {} };
+$('me').onchange = e => { setMe(e.target.value); render(); };
+const names = () => Object.entries(S.members).map(([id, m]) => ({ id, name: m.name })).sort((a, b) => a.name.localeCompare(b.name));
+const myName = () => S.members[me]?.name || '';
+const idOf = n => Object.keys(S.members).find(id => S.members[id].name === n) || '';
+const noMe = () => { if (S.members[me]) return false; say('Choose your name at the top first.'); $('me').focus(); return true; };
+
+$('add-member').onsubmit = e => {
+  e.preventDefault();
+  const n = $('member-name').value.trim();
+  if (!n) return;
+  if (names().some(m => m.name.toLowerCase() === n.toLowerCase())) return say(n + ' is already here.');
+  const id = newId();
+  if (!S.members[me]) setMe(id);
+  write(() => put('members', id, { name: n }), 'Added ' + n);
+  $('member-name').value = '';
+};
+
+// ---- start fresh: clear every bill, tick and confirmation, keep the people ----
+const freshAsk = on => { $('fresh-ask').hidden = !on; $('fresh').hidden = on; };
+$('fresh').onclick = () => {
+  const n = D.exps.length;
+  if (!n) return say('Nothing to clear. Everyone is already at zero.');
+  $('fresh-t').textContent = `Delete all ${n} bills and payments, with every tick and confirmation, for everyone? Flatmates stay. This can't be undone, so copy the summary first if you want a record.`;
+  freshAsk(true);
+  $('fresh-no').focus();
+};
+$('fresh-no').onclick = () => freshAsk(false);
+$('fresh-yes').onclick = () => {
+  freshAsk(false);
+  if (editing) endEdit();
+  write(async () => {
+    for (const c of ['claims', 'checks', 'expenses']) for (const id of Object.keys(S[c])) await del(c, id);
+  }, 'Cleared. Everyone is back to zero.');
+};
+
+// ---- derived data, rebuilt on every change ----
+let D = { exps: [], claimsBy: {}, checksBy: {}, plan: [] };
+function derive() {
+  const exps = Object.entries(S.expenses).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.at - a.at);
+  const claimsBy = {}, checksBy = {};
+  for (const c of Object.values(S.claims)) (claimsBy[c.exp] ??= {})[c.who] = c.items;
+  for (const c of Object.values(S.checks)) (checksBy[c.exp] ??= {})[c.who] = c;
+  const net = Settle.balances(exps, claimsBy);
+  names().forEach(p => net[p.name] ??= 0);
+  D = { exps, claimsBy, checksBy, net, plan: Settle.settle(net) };
+}
+// Each person involved confirms the entry as it stands; a confirmation stops counting
+// once amounts or ticks change, so they get asked again.
+function review(e) {
+  const cur = Settle.sig(e, D.claimsBy[e.id]), ch = D.checksBy[e.id] || {};
+  return Settle.involved(e, D.claimsBy[e.id]).map(n => {
+    const c = ch[n], fresh = c && c.sig === cur;
+    return { n, st: fresh ? c.state : 'wait', note: fresh ? c.note : '' };
+  });
+}
+const needsMe = e => review(e).some(r => r.n === myName() && r.st === 'wait');
+const check = (exp, e, claims, state = 'ok', note = '') =>
+  put('checks', exp + '_' + me, { exp, who: myName(), state, note, sig: Settle.sig(e, claims), at: Date.now() });
+
+// ---- entry kind and editing ----
+let editing = null;
+function showTab(t) {
+  document.querySelectorAll('[data-tab]').forEach(x => {
+    const on = x.dataset.tab === t;
+    x.setAttribute('aria-pressed', on);
+    $('f-' + x.dataset.tab).hidden = !on;
+  });
+}
+function clearForm(f) {
+  $(f).reset();
+  if (f === 'f-equal') $('eq-among').querySelectorAll('input').forEach(c => c.checked = true);
+  if (f === 'f-bill') { lines = [{ id: newId(), name: '', price: '' }]; drawLines(); $('bill-file').dispatchEvent(new Event('change')); }
+}
+function endEdit() {
+  editing = null; $('editing').hidden = true;
+  ['f-bill', 'f-equal', 'f-payment'].forEach(clearForm);
+  render();
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (editing) endEdit(); showTab(b.dataset.tab); });
+$('edit-cancel').onclick = () => { endEdit(); go('bills'); };
+function startEdit(id) {
+  const e = S.expenses[id];
+  if (!e) return;
+  editing = { id };
+  $('editing').hidden = false;
+  $('editing-t').textContent = 'Editing “' + (e.title || 'Payment') + '”. Others will be asked to confirm again.';
+  if (e.kind === 'items') {
+    showTab('bill');
+    $('bill-title').value = e.title; $('bill-payer').value = idOf(e.paidBy); $('bill-cat').value = e.cat || 'Other';
+    lines = e.items.map(it => ({ id: it.id, name: it.name, price: String(it.price / 100) })); drawLines();
+    $('bill-total').value = e.total / 100;
+  } else if (e.kind === 'equal') {
+    showTab('equal');
+    $('eq-title').value = e.title; $('eq-amount').value = e.total / 100; $('eq-payer').value = idOf(e.paidBy); $('eq-cat').value = e.cat || 'Other';
+    $('eq-among').querySelectorAll('input').forEach(c => c.checked = e.among.includes(S.members[c.value]?.name));
+  } else {
+    showTab('payment');
+    $('pay-from').value = idOf(e.from); $('pay-to').value = idOf(e.to); $('pay-amount').value = e.total / 100;
+  }
+  go('add');
+}
+// Save a new or edited entry, and count it as confirmed by whoever saved it.
+function saveEntry(fields, msg, form) {
+  const id = editing?.id || newId(), old = editing && S.expenses[id];
+  const exp = { ...fields, by: myName(), at: old?.at || Date.now(), ...(old ? { edited: Date.now() } : {}) };
+  write(async () => { await put('expenses', id, exp); await check(id, exp, D.claimsBy[id]); },
+    old ? 'Updated. Everyone involved will be asked to confirm again.' : msg);
+  editing = null; $('editing').hidden = true;
+  if (form) { clearForm(form); go('bills'); }
+}
+
+// ---- bill by items ----
+let lines = [{ id: newId(), name: '', price: '' }];
+function drawLines() {
+  $('lines').innerHTML = lines.map((l, i) => `<div class="line">
+    <input id="ln-name-${i}" value="${esc(l.name)}" placeholder="e.g. Paneer tikka" aria-label="Item ${i + 1} name" data-i="${i}" data-k="name">
+    <input id="ln-price-${i}" value="${esc(l.price)}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="Item ${i + 1} price in rupees" data-i="${i}" data-k="price">
+    <button type="button" class="warn" data-rm="${i}" aria-label="Remove item ${i + 1}">×</button></div>`).join('');
+}
+$('lines').oninput = e => { const { i, k } = e.target.dataset; if (k) lines[i][k] = e.target.value; };
+$('lines').onclick = e => { const i = e.target.dataset.rm; if (i != null) { lines.splice(+i, 1); if (!lines.length) lines.push({ id: newId(), name: '', price: '' }); drawLines(); } };
+$('add-line').onclick = () => { lines.push({ id: newId(), name: '', price: '' }); drawLines(); $('ln-name-' + (lines.length - 1)).focus(); };
+drawLines();
+
+let file = null, sample = null;
+$('bill-file').onchange = e => {
+  file = e.target.files[0] || null;
+  const img = $('preview');
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.style.display = file ? 'block' : 'none';
+  if (file) img.src = URL.createObjectURL(file); else img.removeAttribute('src');
+  $('read-bill').disabled = !file || !sample;
+};
+// Phone photos are huge; 1600px is plenty for reading text.
+async function shrink(f) {
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  return new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+}
+const CATS = [...$('bill-cat').options].map(o => o.value);
+const PROMPT = `You are reading a photo of a bill: a restaurant or cafe bill, a grocery or delivery bill (often Indian: Blinkit, Zepto, Swiggy, Zomato, a kirana shop), or a shopping receipt.
+Return JSON only, in this shape: {"title": string, "category": string, "items": [{"name": string, "price": number}], "total": number}
+- items: every dish or product line. price is that line's final amount in rupees (quantity × unit price, after any per-item discount).
+- Do NOT list tax, GST, CGST/SGST, service charge, delivery, handling, packaging, tip or bill-level discount as items; they are already inside total.
+- total: the grand total actually paid, in rupees.
+- title: the restaurant, shop or app name, or "Bill" if unclear.
+- category: one of ${CATS.map(c => '"' + c + '"').join(', ')}. Restaurants and cafes are "Food & outing".
+- Keep item names short and readable. If the image is not a bill, return {"title":"","category":"Other","items":[],"total":0}.`;
+$('read-bill').onclick = async () => {
+  if (!file || !sample) return;
+  const btn = $('read-bill');
+  btn.disabled = true; btn.textContent = 'Reading…'; $('bill-msg').textContent = '';
+  try {
+    const v = await sample.json(PROMPT, { images: [await shrink(file)] });
+    // Claude's answer is untrusted input: keep only well-formed lines.
+    const items = (Array.isArray(v?.items) ? v.items : [])
+      .map(it => ({ id: newId(), name: String(it?.name ?? '').slice(0, 60).trim(), price: Number(it?.price) }))
+      .filter(it => it.name && isFinite(it.price) && it.price > 0);
+    if (!items.length) { $('bill-msg').textContent = 'No items found. Try a sharper photo, or type them in.'; return; }
+    lines = items.map(it => ({ id: it.id, name: it.name, price: String(Math.round(it.price * 100) / 100) }));
+    drawLines();
+    const t = Number(v.total);
+    if (isFinite(t) && t > 0) $('bill-total').value = Math.round(t * 100) / 100;
+    if (v.title && !$('bill-title').value) $('bill-title').value = String(v.title).slice(0, 60);
+    if (CATS.includes(v.category)) $('bill-cat').value = v.category;
+    $('bill-msg').textContent = `Found ${items.length} items. Check them, then save.`;
+  } catch (e) {
+    if (e?.code === 'not_granted') { sample = null; btn.hidden = true; $('bill-msg').textContent = 'Bill reading is off. Type the items in.'; }
+    else $('bill-msg').textContent = e?.code === 'rate_limited' ? 'Too many reads just now. Wait a minute.' : 'Could not read it. Type the items in.';
+  } finally { btn.textContent = 'Read bill with Claude'; btn.disabled = !file || !sample; }
+};
+(async () => {
+  const s = await window.claude?.use?.('sample');
+  if (s && (await s.limits?.())?.images) sample = s;
+  if (!sample) { $('read-bill').hidden = true; $('bill-msg').textContent = 'Type the items from the bill below.'; }
+  else $('read-bill').disabled = !file;
+})();
+
+$('f-bill').onsubmit = e => {
+  e.preventDefault();
+  if (noMe()) return;
+  const payer = S.members[$('bill-payer').value]?.name;
+  const items = lines.map(l => ({ id: l.id, name: l.name.trim() || 'Item', price: toPaise(l.price) })).filter(l => l.price > 0);
+  if (!payer) { say('Choose who paid.'); return $('bill-payer').focus(); }
+  if (!items.length) { say('Add at least one item with a price.'); return $('ln-price-0').focus(); }
+  const sum = items.reduce((s, it) => s + it.price, 0);
+  const total = $('bill-total').value ? toPaise($('bill-total').value) : sum;
+  if (!(total > 0)) { say('The total must be more than zero.'); return $('bill-total').focus(); }
+  saveEntry({ kind: 'items', title: $('bill-title').value.trim() || 'Bill', cat: $('bill-cat').value, paidBy: payer, total, items },
+    'Bill saved. Everyone can now tick their items.', 'f-bill');
+};
+
+$('f-equal').onsubmit = e => {
+  e.preventDefault();
+  if (noMe()) return;
+  const payer = S.members[$('eq-payer').value]?.name, total = toPaise($('eq-amount').value);
+  const among = [...$('eq-among').querySelectorAll('input:checked')].map(c => S.members[c.value]?.name).filter(Boolean);
+  if (!payer) { say('Choose who paid.'); return $('eq-payer').focus(); }
+  if (!among.length) return say('Pick at least one person to split among.');
+  if (!(total > 0)) { say('Enter an amount.'); return $('eq-amount').focus(); }
+  saveEntry({ kind: 'equal', title: $('eq-title').value.trim() || 'Shared expense', cat: $('eq-cat').value, paidBy: payer, total, among }, 'Saved.', 'f-equal');
+};
+
+const recordPayment = (from, to, total, form) => saveEntry({ kind: 'payment', title: 'Payment', from, to, total }, `Recorded: ${from} paid ${to} ${fmt(total)}.`, form);
+$('f-payment').onsubmit = e => {
+  e.preventDefault();
+  if (noMe()) return;
+  const from = S.members[$('pay-from').value]?.name, to = S.members[$('pay-to').value]?.name, total = toPaise($('pay-amount').value);
+  if (!from || !to || from === to) return say('Pick two different people.');
+  if (!(total > 0)) { say('Enter an amount.'); return $('pay-amount').focus(); }
+  recordPayment(from, to, total, 'f-payment');
+};
+$('plan').onclick = e => {
+  const b = e.target.closest('[data-pay]');
+  if (b && !noMe()) { if (editing) endEdit(); const [f, t, a] = JSON.parse(b.dataset.pay); recordPayment(f, t, a); }
+};
+
+$('copy').onclick = async () => {
+  const text = ['Flat settle-up, ' + day(Date.now()),
+    ...(D.plan.length ? D.plan.map(p => `${p.from} pays ${p.to} ${fmt(p.amount)}`) : ['Everyone is settled (₹0).'])].join('\n');
+  try { await navigator.clipboard.writeText(text); say('Copied. Paste it in your group chat.'); }
+  catch { say(text, 0); }
+};
+
+// ---- activity: tick, confirm, flag, edit, delete ----
+let filter = 'all', openNote = null, armed = null, actStale = false;
+$('filters').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } };
+$('review').onclick = () => { filter = 'mine'; render(); go('bills'); };
+$('kh-with').onchange = () => render();
+$('activity').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const exp = b.dataset.exp, ex = S.expenses[exp];
+  if (!ex) return;
+  if (b.dataset.item != null) {
+    if (noMe()) return;
+    const mine = myName(), cid = exp + '_' + me, cur = S.claims[cid]?.items || [], it = b.dataset.item;
+    const items = cur.includes(it) ? cur.filter(x => x !== it) : [...cur, it];
+    const after = { ...(D.claimsBy[exp] || {}) };
+    if (items.length) after[mine] = items; else delete after[mine];
+    write(async () => {
+      await (items.length ? put('claims', cid, { exp, who: mine, items }) : del('claims', cid));
+      await check(exp, ex, after);
+    });
+  } else if (b.dataset.ok) {
+    if (noMe()) return;
+    openNote = null;
+    write(() => check(exp, ex, D.claimsBy[exp]), 'Confirmed.');
+  } else if (b.dataset.flag) {
+    if (noMe()) return;
+    openNote = exp; drawActivity(); $('note-' + exp)?.focus();
+  } else if (b.dataset.send) {
+    const box = $('note-' + exp), note = box.value.trim();
+    if (!note) return say('Write what looks wrong.');
+    openNote = null; box.blur();
+    write(() => check(exp, ex, D.claimsBy[exp], 'issue', note.slice(0, 140)), 'Flagged. The others will see your note.');
+  } else if (b.dataset.cancel) {
+    openNote = null; drawActivity();
+  } else if (b.dataset.edit) {
+    startEdit(exp);
+  } else if (b.dataset.del) {
+    if (armed !== exp) { armed = exp; b.textContent = 'Tap again to delete'; setTimeout(() => { if (armed === exp) { armed = null; drawActivity(); } }, 4000); return; }
+    armed = null;
+    if (editing?.id === exp) endEdit();
+    write(async () => {
+      for (const [cid, c] of Object.entries(S.claims)) if (c.exp === exp) await del('claims', cid);
+      for (const [cid, c] of Object.entries(S.checks)) if (c.exp === exp) await del('checks', cid);
+      await del('expenses', exp);
+    }, 'Deleted.');
+  }
+};
+$('activity').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id?.startsWith('note-')) e.target.parentNode.querySelector('[data-send]')?.click();
+  if (e.key === 'Escape' && e.target.id?.startsWith('note-')) e.target.parentNode.querySelector('[data-cancel]')?.click();
+});
+// Never rebuild the list while someone is typing a note in it.
+$('activity').addEventListener('focusout', () => setTimeout(() => { if (actStale && !$('activity').contains(document.activeElement)) drawActivity(); }));
+
+// ---- render ----
+function fillPeople(people) {
+  const opts = '<option value="">Choose…</option>' + people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  document.querySelectorAll('select.people').forEach(s => {
+    const v = s.value; s.innerHTML = opts;
+    s.value = S.members[v] ? v : (/payer|pay-from/.test(s.id) && S.members[me] ? me : '');
+  });
+  $('me').innerHTML = '<option value="">Choose your name</option>' + people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('me').value = S.members[me] ? me : '';
+  const box = $('eq-among'), off = new Set([...box.querySelectorAll('input')].filter(c => !c.checked).map(c => c.value));
+  box.innerHTML = people.map(p => `<label><input type="checkbox" id="eq-${esc(p.id)}" value="${esc(p.id)}" ${off.has(p.id) ? '' : 'checked'}> ${esc(p.name)}</label>`).join('');
+}
+
+function drawTop(people, mine) {
+  const plan = D.plan, owe = plan.filter(p => p.from === mine), get = plan.filter(p => p.to === mine);
+  $('readout').classList.toggle('owe', !!owe.length);
+  $('readout').classList.toggle('get', !owe.length && !!get.length);
+  let h, s;
+  if (!people.length) { h = 'Add your flatmates to start'; s = 'Add yourself and each flatmate in Balances, then pick your name at the top.'; }
+  else if (!mine) { h = plan.length ? `${plan.length} payment${plan.length > 1 ? 's' : ''} to settle up` : 'Everyone is settled (₹0)'; s = 'Pick your name at the top to see what you owe.'; }
+  else if (owe.length) { h = owe.map(p => `You owe ${p.to} ${fmt(p.amount)}`).join(' · '); s = 'Pay them, then tap "Mark paid" below so it is recorded.'; }
+  else if (get.length) { h = get.map(p => `${p.from} owes you ${fmt(p.amount)}`).join(' · '); s = 'Once they pay, tap "Mark paid" below.'; }
+  else { h = 'You are settled (₹0)'; s = plan.length ? 'Others still have payments to settle.' : 'Nobody owes anybody.'; }
+  $('headline').textContent = h; $('subline').textContent = s;
+  $('stamp').textContent = !mine ? '' : owe.length ? 'dena' : get.length ? 'lena' : 'barabar';
+  const n = mine ? D.exps.filter(needsMe).length : 0;
+  $('review').hidden = !n;
+  $('review').textContent = `Check ${n} ${n > 1 ? 'entries' : 'entry'} for your OK`;
+  $('badge').hidden = !n; $('badge').textContent = n;
+  document.querySelector('[data-nav=bills]').setAttribute('aria-label', n ? `Bills, ${n} need your OK` : 'Bills');
+
+  const net = D.net, max = Math.max(1, ...Object.values(net).map(Math.abs));
+  $('strips').innerHTML = people.length ? Object.entries(net).sort((a, b) => b[1] - a[1]).map(([nm, v]) => `<div class="strip">
+    <span class="name">${esc(nm)}${nm === mine ? ' (you)' : ''}</span>
+    <span class="bar"><i class="${v < 0 ? 'neg' : ''}" style="width:${Math.abs(v) / max * 50}%"></i></span>
+    <span class="amt ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}">${v < 0 ? 'owes ' + fmt(-v) : v > 0 ? 'gets ' + fmt(v) : 'settled (₹0)'}</span></div>`).join('')
+    : '<p class="mute">No one yet. Add yourself and your flatmates below.</p>';
+
+  $('plan').innerHTML = plan.length ? plan.map(p => `<div class="pay"><span><b>${esc(p.from)}</b> pays <b>${esc(p.to)}</b> <b class="amt">${fmt(p.amount)}</b></span>
+    <button data-pay="${esc(JSON.stringify([p.from, p.to, p.amount]))}">Mark paid</button></div>`).join('') : '<p class="mute">Nothing to settle. Everyone is at ₹0.</p>';
+}
+
+function drawKhata(people, mine) {
+  const others = people.filter(p => p.name !== mine), sel = $('kh-with'), v = sel.value;
+  sel.innerHTML = others.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+  if (others.some(p => p.name === v)) sel.value = v;
+  sel.hidden = !mine || !others.length;
+  if (sel.hidden) { $('khata').innerHTML = '<div class="empty"><p>Pick your name at the top and add a flatmate to see your khata.</p><a class="btn" href="#home">Go to Home</a></div>'; return; }
+  const other = sel.value;
+  let run = 0;
+  const rows = Settle.pair(D.exps.slice().reverse(), D.claimsBy, mine, other).map(({ e, d }) => {
+    run += d;
+    const what = e.kind === 'payment' ? (e.from === mine ? `You paid ${esc(other)}` : `${esc(other)} paid you`) : esc(e.title);
+    return `<tr><td>${day(e.at)}</td><td>${what}<br><span class="who">${esc(e.kind === 'payment' ? 'Payment' : e.cat || 'Other')} · paid by ${esc(e.kind === 'payment' ? e.from : e.paidBy)}</span></td>
+      <td class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</td>
+      <td class="${run < 0 ? 'neg' : run > 0 ? 'pos' : ''}">${run > 0 ? 'they owe ' + fmt(run) : run < 0 ? 'you owe ' + fmt(-run) : 'settled (₹0)'}</td></tr>`;
+  }).reverse();
+  const head = run > 0 ? `${esc(other)} owes you ${fmt(run)}` : run < 0 ? `You owe ${esc(other)} ${fmt(-run)}` : `You and ${esc(other)} are settled (₹0)`;
+  $('khata').innerHTML = `<div class="khbig ${run < 0 ? 'neg' : run > 0 ? 'pos' : ''}">${head}</div>` + (rows.length
+    ? `<p class="mute" style="margin:0 0 8px">Only bills between you two. <span class="pos">+</span> means ${esc(other)} owes you more, <span class="neg">−</span> means you owe more. The settle-up plan on Home may route money through others.</p>
+       <div class="scroll"><table><thead><tr><th>Date</th><th>Entry</th><th>Change</th><th>Balance</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    : '<p class="mute">No bills between you two yet.</p>');
+}
+
+function drawMonth(mine) {
+  if (!mine) { $('month').innerHTML = '<p class="mute">Pick your name at the top.</p>'; return; }
+  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), by = {};
+  for (const e of D.exps) if (e.kind !== 'payment' && e.at >= start) {
+    const s = Settle.shares(e, D.claimsBy[e.id])[mine];
+    if (s) by[e.cat || 'Other'] = (by[e.cat || 'Other'] || 0) + s;
+  }
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), total = rows.reduce((t, r) => t + r[1], 0), max = rows[0]?.[1] || 1;
+  $('month').innerHTML = rows.length ? `<div class="khbig">${fmt(total)}</div><p class="mute" style="margin:0 0 6px">Your share of everything in ${now.toLocaleDateString('en-IN', { month: 'long' })}.</p>` +
+    rows.map(([c, v]) => `<div class="strip"><span class="name">${esc(c)}</span><span class="bar"><i class="full" style="width:${v / max * 100}%"></i></span><span class="amt">${fmt(v)}</span></div>`).join('')
+    : '<p class="mute">Nothing this month yet.</p>';
+}
+
+function drawFilters(mine) {
+  const n = mine ? D.exps.filter(needsMe).length : 0;
+  const cats = CATS.filter(c => D.exps.some(e => e.cat === c));
+  const opts = [['all', 'All'], ...(n ? [['mine', `Needs my OK (${n})`]] : []), ...cats.map(c => [c, c]), ...(D.exps.some(e => e.kind === 'payment') ? [['payment', 'Payments']] : [])];
+  if (!opts.some(o => o[0] === filter)) filter = 'all';
+  $('filters').innerHTML = D.exps.length ? opts.map(([k, l]) => `<button type="button" data-f="${esc(k)}" aria-pressed="${k === filter}">${esc(l)}</button>`).join('') : '';
+}
+
+function drawActivity() {
+  const a = document.activeElement;
+  if (a && $('activity').contains(a) && a.tagName === 'INPUT') { actStale = true; return; }
+  actStale = false;
+  const mine = myName();
+  const list = D.exps.filter(e => filter === 'all' || (filter === 'mine' ? needsMe(e) : filter === 'payment' ? e.kind === 'payment' : e.cat === filter));
+  if (!D.exps.length) { $('activity').innerHTML = '<div class="empty"><p>No bills yet. Add the first one and everyone can tick what was theirs.</p><a class="btn go" href="#add">Add a bill</a></div>'; return; }
+  $('activity').innerHTML = list.length ? list.map(e => {
+    const id = esc(e.id), rv = review(e), meR = rv.find(r => r.n === mine);
+    const tags = rv.map(r => r.st === 'ok' ? `<span class="tag ok">${icon('check')}${esc(r.n)} confirmed</span>`
+      : r.st === 'issue' ? `<span class="tag bad">${icon('alert')}${esc(r.n)}: “${esc(r.note)}”</span>`
+      : `<span class="tag">${esc(r.n)} · waiting</span>`).join('');
+    const ask = meR && meR.st !== 'ok' ? (openNote === e.id
+      ? `<div class="row" style="margin-top:10px"><input id="note-${id}" maxlength="140" placeholder="What looks wrong?" aria-label="What looks wrong" style="flex:1 1 180px"><button class="go" data-send="1" data-exp="${id}">Send</button><button data-cancel="1" data-exp="${id}">Cancel</button></div>`
+      : `<div class="row" style="margin-top:10px"><button class="go" data-ok="1" data-exp="${id}">Looks right</button>${meR.st === 'issue' ? '' : `<button class="warn" data-flag="1" data-exp="${id}">Something's wrong</button>`}</div>`) : '';
+    const tools = `<div class="row" style="margin-top:10px"><button data-edit="1" data-exp="${id}">Edit</button><button class="warn" data-del="1" data-exp="${id}">${armed === e.id ? 'Tap again to delete' : 'Delete'}</button></div>`;
+    const by = e.by ? ` · ${e.edited ? 'edited' : 'added'} by ${esc(e.by)}` : '';
+    if (e.kind === 'payment') return `<div class="card"><h3><span>${esc(e.from)} paid ${esc(e.to)}</span><span class="amt">${fmt(e.total)}</span></h3>
+      <div class="mute">Payment · ${day(e.at)}${by}</div><div>${tags}</div>${ask}${tools}</div>`;
+    const share = Settle.shares(e, D.claimsBy[e.id]);
+    const head = `<h3><span>${esc(e.title)}</span><span class="amt">${fmt(e.total)}</span></h3>
+      <div class="mute">${esc(e.cat || 'Other')} · paid by ${esc(e.paidBy)} · ${day(e.at)}${by}${mine && share[mine] ? ` · your share <b>${fmt(share[mine])}</b>` : ''}</div>`;
+    let body = '';
+    if (e.kind === 'equal') body = `<div class="who" style="margin-top:4px">Split equally: ${e.among.map(esc).join(', ')}</div>`;
+    else {
+      const c = D.claimsBy[e.id] || {};
+      body = (e.items || []).map(it => {
+        const takers = Object.keys(c).filter(n => c[n].includes(it.id)), on = takers.includes(mine);
+        return `<div class="item"><span>${esc(it.name)}<br><span class="who">${takers.length ? takers.map(esc).join(', ') : esc(e.paidBy) + ' (nobody ticked)'}</span></span>
+          <span class="amt">${fmt(it.price)}</span>
+          <button class="mine" data-exp="${id}" data-item="${esc(it.id)}" aria-pressed="${on}" aria-label="${esc(it.name)} was mine">${on ? icon('check') + 'Mine' : 'Mine'}</button></div>`;
+      }).join('');
+    }
+    return `<div class="card">${head}${body}<div>${tags}</div>${ask}${tools}</div>`;
+  }).join('') : '<p class="mute">Nothing here. Try another filter.</p>';
+}
+
+function render() {
+  if (!put) return;
+  const people = names(), mine = myName();
+  derive();
+  fillPeople(people);
+  drawTop(people, mine);
+  drawKhata(people, mine);
+  drawMonth(mine);
+  drawFilters(mine);
+  drawActivity();
+}
+
+addEventListener('claude:export', e => e.detail.setRows('#activity', D.exps.map(x => ({
+  Date: day(x.at), Entry: x.kind === 'payment' ? `${x.from} paid ${x.to}` : x.title, Category: x.cat || '', 'Paid by': x.paidBy || x.from,
+  Total: fmt(x.total), Status: review(x).map(r => r.n + ': ' + (r.st === 'ok' ? 'confirmed' : r.st === 'issue' ? 'issue — ' + r.note : 'waiting')).join('; '),
+}))));
+
+connect();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
