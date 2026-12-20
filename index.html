@@ -6,253 +6,300 @@
 <title>Hisaab</title>
 <meta name="claude:search" content="Hisaab is a shared expense tracker and khata for flatmates and friends. Log rent, eating out, shopping and grocery bills by category, upload a bill photo so Claude reads its line items, and each person ticks what was theirs. Everyone involved confirms or flags each entry, each pair sees a running khata, and it works out the fewest payments to settle up, like Splitwise with item-by-item splitting. Styled as Hisaab, a modern Indian account register: ruled blue lines, a red margin, royal-blue ink, double-ruled totals, ink-stamp confirmations, green for lena and red for dena.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@700&family=Anek+Latin:wdth,wght@75..100,400..700&family=Geist+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <script>try { const t = localStorage.getItem('hisaab-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <style>
-/* Hisaab brand tokens: royal-blue ink, red khata margin, lena green, dena red, haldi yellow */
+/* Hisaab: neutral surfaces, one green accent that also means "lena", red only for "dena".
+   Radius rule: surfaces 20px, fields 12px, buttons and chips full pill, avatars round. */
 :root{color-scheme:light dark;
-  --paper:light-dark(#f5f7fb,#0a101c);--card:light-dark(#fff,#111a2c);--tint:light-dark(#eef2fa,#19233a);
-  --rule:light-dark(#e2e9f5,#1a2540);--margin:light-dark(#ef9f9f,#7a2f3a);
-  --ink:light-dark(#0f172a,#e9eef8);--mute:light-dark(#4b5563,#a3afc4);--line:light-dark(#dfe5ef,#26324c);
-  --pri:light-dark(#1f3a93,#a5b8ff);--onpri:light-dark(#fff,#0a101c);
-  --pos:light-dark(#15803d,#5fd38a);--neg:light-dark(#c62828,#ff8a80);
-  --haldi:#f2a516;--nav:68px;--r:14px}
+  --bg:light-dark(#f2f3f1,#0b0c0d);--card:light-dark(#fcfcfb,#141617);--tint:light-dark(#e9ebe8,#1c1f21);--line:light-dark(#dfe2de,#272b2e);
+  --ink:light-dark(#141615,#eceeed);--mute:light-dark(#5c625f,#9aa19d);
+  --pos:light-dark(#0b7d50,#3ccf8e);--neg:light-dark(#c8352b,#ff7a70);--margin:light-dark(#e9a3a0,#6d2f2c);
+  --btn:light-dark(#141615,#eceeed);--onbtn:light-dark(#f7f8f6,#0b0c0d);
+  --ring:color-mix(in srgb,var(--pos) 45%,transparent);
+  --nav:68px;--r:20px;--rf:12px;
+  --sans:"Anek Latin",system-ui,sans-serif;--deva:"Anek Devanagari","Anek Latin",sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 html,body{margin:0}
-body{color:var(--ink);background:var(--paper);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;
-  padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 32px)}
+body{color:var(--ink);background:var(--bg);font:400 17px/1.5 var(--sans);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased;overflow-x:clip;
+  padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 36px)}
 body:not([data-mode=app]){padding-bottom:40px}
-h1,h2,h3{margin:0;letter-spacing:-.02em}
-h1{font-size:23px;font-weight:800;line-height:1.1;color:var(--pri)}
-h2{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 14px}
-a{color:var(--pri)}
+h1,h2,h3{margin:0;font-weight:700;font-variation-settings:"wdth" 88;letter-spacing:-.01em;line-height:1.15}
+h1{font-size:24px}
+h2{font-size:22px;margin-bottom:14px}
+a{color:inherit}
 .band{padding-block:clamp(14px,3vw,28px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1120px;margin:0 auto}
 .narrow{max-width:720px;margin:0 auto;display:grid;gap:16px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mute{color:var(--mute);font-size:15px}
+.amt,.num{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.ph{font-size:1.15em;line-height:1;vertical-align:-.12em}
 
-/* header: an app bar */
+/* app bar */
 header.band{padding-bottom:0}
 header .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
-.brand svg{width:40px;height:40px;flex:none}
-.sub{margin:1px 0 0;font-size:14px;color:var(--mute)}
-.sub a{color:var(--ink);font-weight:700;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:36px;height:36px;flex:none}
+.sub{margin:0;font-size:15px;color:var(--mute)}
+.sub a{color:var(--ink);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .tools{display:flex;gap:8px;align-items:center;flex:none}
 #me{width:min(220px,38vw)}
-.icon-btn{width:44px;height:44px;padding:0;border-radius:50%}
-.icon-btn svg{width:20px;height:20px}
-.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--pri);color:var(--onpri);font-weight:800;font-size:15px;text-decoration:none}
-@media(max-width:600px){.sub.tagline{display:none}.brand svg{width:34px;height:34px}h1{font-size:21px}}
+@media(max-width:600px){.sub.tagline{display:none}}
 
-.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
-@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(16px,3vw,22px)}
+/* surfaces */
+.panel,.block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,3vw,24px)}
+.block-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin-bottom:10px}
+.block-h h2{margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 
-/* readout: a page of the khata, ruled lines and a red double margin, with a double-ruled total */
-.readout{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);padding:22px 22px 22px 44px;display:flex;flex-direction:column;gap:12px;min-height:220px;
-  background-color:var(--card);
-  background-image:linear-gradient(90deg,transparent 22px,var(--margin) 22px 23px,transparent 23px 26px,var(--margin) 26px 27px,transparent 27px),
-    repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px)}
-.big{font-size:clamp(28px,4.4vw,40px);font-weight:800;line-height:1.12;letter-spacing:-.025em;margin-right:92px;align-self:start;padding-bottom:4px;border-bottom:4px double currentColor}
-.readout.owe .big{color:var(--neg)}
-.readout.get .big{color:var(--pos)}
-.readout p{margin:0;color:var(--mute)}
-.readout .row{margin-top:auto}
-.readout .btn.solid{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
-.stamp{position:absolute;top:18px;right:16px;transform:rotate(-8deg);font:800 17px/1 "Plus Jakarta Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px 6px;border:2.5px solid currentColor;border-radius:6px;opacity:.85;color:var(--mute)}
-.readout.owe .stamp{color:var(--neg)}.readout.get .stamp{color:var(--pos)}
+/* the balance: one big number, a khata margin, and a stamp in Devanagari */
+.hero-card{position:relative;overflow:hidden;border-radius:var(--r);padding:22px 22px 22px 40px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px;
+  background-image:linear-gradient(90deg,transparent 18px,var(--margin) 18px 19px,transparent 19px 22px,var(--margin) 22px 23px,transparent 23px)}
+.hero-card.owe{background-color:color-mix(in srgb,var(--neg) 7%,var(--card));border-color:color-mix(in srgb,var(--neg) 22%,var(--line))}
+.hero-card.get{background-color:color-mix(in srgb,var(--pos) 7%,var(--card));border-color:color-mix(in srgb,var(--pos) 22%,var(--line))}
+.hero-k{margin:0;font-size:16px;font-weight:600;color:var(--mute)}
+.big{font-size:clamp(52px,14vw,80px);font-weight:700;font-variation-settings:"wdth" 78;line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-right:84px}
+.hero-card.owe .big{color:var(--neg)}.hero-card.get .big{color:var(--pos)}
+.big.words{font-size:clamp(30px,7vw,44px);font-variation-settings:"wdth" 88;line-height:1.1}
+.hero-card p{margin:0}
+.hero-card .row{margin-top:12px}
+.stamp{position:absolute;top:18px;right:18px;transform:rotate(-7deg);font:700 22px/1 var(--deva);padding:8px 12px 5px;border:2.5px solid currentColor;border-radius:10px;color:var(--mute);opacity:.9}
+.hero-card.owe .stamp{color:var(--neg)}.hero-card.get .stamp{color:var(--pos)}
 .stamp:empty{display:none}
-@media(max-width:600px){.stamp{top:12px;right:12px;font-size:13px}.big{margin-right:70px}}
 
-/* balance strips */
-.strip{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
-.strip:last-child{border:0}
-@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.strip .bar{grid-column:1/-1;grid-row:2}}
-.bar{height:8px;background:var(--tint);border-radius:999px;position:relative;overflow:hidden}
+/* people: who owes whom, one row each */
+.person{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1fr) auto 16px;gap:12px;align-items:center;width:100%;padding:12px 4px;border-radius:14px;cursor:pointer}
+.person+.person{border-top:1px solid var(--line)}
+.person:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+@media(hover:hover){.person:hover{background:var(--tint)}}
+.person .pn{display:grid;line-height:1.25}
+.person .pn b{font-weight:600}
+.person .pn span{font-size:14px;color:var(--mute)}
+.person .amt{font-size:19px;font-weight:700}
+.person .ph{color:var(--mute)}
+.av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);font-weight:700;font-size:16px;flex:none;letter-spacing:.02em}
+.av.lg{width:56px;height:56px;font-size:20px}
+.av.xl{width:72px;height:72px;font-size:26px}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.totals div{background:var(--tint);border-radius:14px;padding:12px 14px;display:grid}
+.totals b{font-size:24px;font-variation-settings:"wdth" 85;font-variant-numeric:tabular-nums}
+.totals span{font-size:14px;color:var(--mute)}
+
+/* updates: payments waiting for your OK */
+.update{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--pos) 9%,var(--card));border:1px solid color-mix(in srgb,var(--pos) 25%,var(--line))}
+.update.bad{background:color-mix(in srgb,var(--neg) 8%,var(--card));border-color:color-mix(in srgb,var(--neg) 25%,var(--line))}
+.update .ic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);font-size:20px}
+.update p{margin:0 0 10px}
+#updates{display:grid;gap:10px}
+#updates:empty{display:none}
+
+/* balances of the whole group */
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0}
+.strip+.strip{border-top:1px solid var(--line)}
+.bar{grid-column:1/-1;height:6px;border-radius:999px;position:relative;overflow:hidden}
 .bar i{position:absolute;top:0;bottom:0;left:50%;background:var(--pos);border-radius:999px}
 .bar i.neg{background:var(--neg);right:50%;left:auto}
-.bar i.full{left:0;background:var(--pri)}
-.amt{text-align:end;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.pos{color:var(--pos)}.neg{color:var(--neg)}
-.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.mute{color:var(--mute);font-size:15px}
+.bar i.full{left:0;background:var(--ink)}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 
 /* controls */
-label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+label{display:block;font-size:15px;font-weight:600;margin:14px 0 6px}
 input,select,button,.btn{font:inherit;font-size:16px}
-input,select{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-input::placeholder{color:color-mix(in srgb,var(--mute) 75%,transparent)}
-input:hover,select:hover{border-color:var(--mute)}
-input:focus,select:focus{border-color:var(--pri);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 22%,transparent)}
-input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--pri);box-shadow:none}
-input[type=file]{padding:8px}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:700;text-decoration:none;line-height:1.2}
-button:hover,.btn:hover{border-color:var(--ink)}
-.go{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
-.go:hover{border-color:var(--pri);filter:brightness(1.12)}
-.warn{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 40%,transparent)}
-.warn:hover{border-color:var(--neg)}
+input,select{width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--rf);background:var(--card);color:var(--ink)}
+input::placeholder{color:var(--mute);opacity:.8}
+input:focus,select:focus{border-color:var(--pos);outline:0;box-shadow:0 0 0 3px var(--ring)}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--pos);box-shadow:none}
+input[type=file]:not(.sr){padding:10px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600;text-decoration:none;line-height:1.1;touch-action:manipulation;user-select:none}
+@media(hover:hover){button:hover,.btn:hover{border-color:var(--mute)}}
+.go,.solid{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}
+@media(hover:hover){.go:hover,.solid:hover{border-color:var(--btn);opacity:.88}}
+.btn.pay{background:var(--pos);border-color:var(--pos);color:light-dark(#fff,#04140c)}
+.warn{color:var(--neg)}
 .wide{width:100%}
-.btn.lg,button.lg{min-height:52px;padding:12px 22px;font-size:17px;border-radius:12px}
-button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-button.mine[aria-pressed=true]{background:var(--pos);border-color:var(--pos);color:#fff}
+.lg{min-height:54px;padding:14px 26px;font-size:18px}
+.sm{min-height:38px;padding:6px 14px;font-size:15px}
+.icon-btn{width:44px;height:44px;padding:0;font-size:20px}
+button[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}
+button.mine[aria-pressed=true]{background:var(--pos);border-color:var(--pos);color:light-dark(#fff,#04140c)}
 button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--haldi);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--tint);border-radius:12px;margin-bottom:10px}
-.seg button,.seg a{border:0;border-radius:9px;background:none;padding:8px 4px;min-height:40px;font-size:15px;font-weight:700;color:var(--mute);display:grid;place-items:center;text-decoration:none}
-.seg button[aria-pressed=true],.seg a[aria-current=page]{background:var(--card);color:var(--pri);box-shadow:0 1px 2px light-dark(rgb(15 23 42/.12),rgb(0 0 0/.5))}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--tint);border-radius:999px;margin-bottom:10px}
+.seg button,.seg a{border:0;border-radius:999px;background:none;padding:8px 4px;min-height:40px;font-size:15px;font-weight:600;color:var(--mute);display:grid;place-items:center;text-decoration:none}
+.seg button[aria-pressed=true],.seg a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px light-dark(rgb(20 22 21/.12),rgb(0 0 0/.6))}
+.switch{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:500;color:var(--mute);cursor:pointer}
+.switch input{appearance:none;width:40px;min-height:0;height:24px;padding:0;border-radius:999px;background:var(--tint);border:1px solid var(--line);position:relative;cursor:pointer;box-shadow:none}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.25);transition:translate .18s cubic-bezier(.2,.8,.2,1)}
+.switch input:checked{background:var(--pos);border-color:var(--pos)}
+.switch input:checked::after{translate:16px 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chips button{font-weight:600;border-radius:999px;padding:6px 14px;min-height:38px;font-size:15px}
+.chips button{font-weight:500;padding:6px 14px;min-height:38px;font-size:15px}
 .checks{display:flex;flex-wrap:wrap;gap:4px 16px}
-.checks label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:16px;min-height:44px}
-.line{display:grid;grid-template-columns:minmax(0,1fr) 7em 44px;gap:6px;margin-bottom:6px}
-.line.head{font-size:13px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.checks label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400;font-size:17px;min-height:44px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 7em 46px;gap:6px;margin-bottom:6px}
+.line.head{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:4px}
 .line button{padding:0}
 .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
 #au-msg:empty{display:none}
 #au-msg.bad{color:var(--neg);font-weight:600}
+code,.code{font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+code{background:var(--tint);padding:2px 6px;border-radius:6px;font-size:.88em}
+.code{display:inline-block;font-size:28px;font-weight:700;line-height:1;letter-spacing:.22em;padding:14px 12px 14px 20px;border:1.5px dashed var(--mute);border-radius:var(--rf)}
 
-/* entries: ledger lines */
+/* entries */
 .card{border-top:1px solid var(--line);padding:16px 0}
 .card:first-child{border:0;padding-top:0}
-.card h3{font-size:18px;font-weight:800;line-height:1.3;display:flex;justify-content:space-between;gap:12px}
+.card h3{font-size:19px;display:flex;justify-content:space-between;gap:12px}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto 6.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
-.who{font-size:13px;color:var(--mute)}
-/* confirmations look like ink stamps */
-.tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:6px;margin:8px 4px 0 0;border:1.5px dashed var(--line);color:var(--mute)}
-.tag.ok{border:1.5px solid var(--pos);color:var(--pos)}
-.tag.bad{border:1.5px solid var(--neg);color:var(--neg)}
-.tag svg{width:14px;height:14px}
-.pay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line)}
-.pay:last-child{border:0}
-.note{border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.who{font-size:14px;color:var(--mute)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;margin:8px 4px 0 0;background:var(--tint);color:var(--mute)}
+.tag.ok{background:color-mix(in srgb,var(--pos) 14%,transparent);color:var(--pos)}
+.tag.bad{background:color-mix(in srgb,var(--neg) 13%,transparent);color:var(--neg)}
+.note{border-radius:var(--rf);padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .note.soft{background:var(--tint)}
-.note.danger{border:1.5px solid var(--neg);color:var(--ink);background:color-mix(in srgb,var(--neg) 7%,var(--card))}
+.note.danger{border:1px solid var(--neg);background:color-mix(in srgb,var(--neg) 7%,var(--card))}
 .empty{text-align:center;padding:24px 8px}
 .empty p{margin:0 0 12px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--ink)}
+th{font-size:14px;color:var(--mute);font-weight:600}
 th:nth-child(n+3),td:nth-child(n+3){text-align:end;white-space:nowrap}
 .scroll{overflow-x:auto}
-.khbig{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:8px 0 12px;display:inline-block;border-bottom:4px double currentColor;padding-bottom:2px}
-#preview{max-width:100%;max-height:220px;border-radius:10px;margin-top:8px;display:none}
+.khbig{font-size:34px;font-weight:700;font-variation-settings:"wdth" 82;line-height:1.1;margin:8px 0 12px}
+#preview{max-width:100%;max-height:220px;border-radius:var(--rf);margin-top:8px;display:none}
 #bill-msg:empty{display:none}
-code,.code{font-family:ui-monospace,"Cascadia Mono",Menlo,monospace;font-weight:700;letter-spacing:.08em}
-code{background:var(--tint);padding:2px 6px;border-radius:6px;font-size:.92em}
+
+/* profile */
+.pf-head{display:flex;gap:16px;align-items:center;padding:4px 2px 8px}
+.pf-head h2{font-size:28px;margin:0}
+.qr-edit{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;margin-top:8px}
+.qr-box{width:120px;height:120px;border-radius:16px;background:var(--tint);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:40px}
+.qr-box img{width:100%;height:100%;object-fit:contain;background:#fff}
+.gitem{display:flex;gap:8px;align-items:stretch;padding:5px 0}
+.gitem>button:first-child{flex:1;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:10px 18px;border-radius:16px}
+.gitem>button:first-child span{font-weight:400}
+.gitem.on>button:first-child{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 8%,var(--card))}
+
+/* pay sheet: a bottom sheet on phones, a dialog on wide screens */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(480px,100%);width:100%;max-height:92dvh;margin:auto auto 0}
+@media(min-width:600px){dialog{margin:auto}}
+dialog::backdrop{background:rgb(8 9 10/.55)}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:18px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:92dvh;overflow:auto}
+@media(min-width:600px){.sheet{border-radius:24px}}
+.sheet-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:8px}
+.sheet-top h2{margin:0}
+.grab{width:40px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+.qr-big{display:grid;place-items:center;margin:14px 0;padding:14px;border-radius:18px;background:#fff;min-height:120px}
+.qr-big img{width:min(260px,70vw);height:auto;display:block}
+.qr-big p{color:#5c625f;margin:0;text-align:center}
+.upi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--rf);background:var(--tint);margin:10px 0}
+.upi code{background:none;padding:0;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.sheet .col{gap:10px;margin-top:14px}
 
 /* landing */
-.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center;padding-block:clamp(8px,4vw,40px)}
-@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
-.eyebrow{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--pri);margin:0 0 14px}
-.display{font-size:clamp(40px,7vw,70px);font-weight:800;line-height:1.02;letter-spacing:-.04em;margin:0 0 18px}
-.display em{font-style:normal;color:var(--pri);border-bottom:6px double var(--pri)}
-.lead{font-size:clamp(17px,2vw,20px);color:var(--mute);max-width:32em;margin:0 0 26px}
-.hero .mute{margin:14px 0 0}
-.demo{min-height:0;gap:14px;box-shadow:0 24px 60px -20px light-dark(rgb(31 58 147/.35),rgb(0 0 0/.7))}
-.demo-items{display:grid;gap:0}
-.demo-items div{display:grid;grid-template-columns:minmax(0,1fr) auto 6.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
-.demo-items em{font-style:normal;font-size:13px;font-weight:700;text-align:center;padding:5px 8px;border-radius:8px;border:1.5px solid var(--line);color:var(--mute)}
-.demo-items em.on{background:var(--pos);border-color:var(--pos);color:#fff}
-.sec{font-size:clamp(24px,3vw,30px);font-weight:800;margin:clamp(32px,6vw,64px) 0 16px}
-.steps,.feats{list-style:none;padding:0;margin:0;display:grid;gap:16px}
-.steps{grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:s}
-.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:6px;align-content:start}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pri);color:var(--onpri);font-weight:800;margin-bottom:6px}
-.steps b,.feats b{font-size:18px}
-.steps span,.feats span{color:var(--mute)}
-.feats{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
-.feats li{padding-top:16px;border-top:2px solid var(--ink);display:grid;gap:4px;align-content:start}
-@media(max-width:820px){.steps,.feats{grid-template-columns:minmax(0,1fr)}}
-.foot{margin-top:clamp(32px,6vw,56px);padding:20px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
-
-/* login, groups */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,6vw,72px);align-items:center;padding-block:clamp(12px,5vw,48px) clamp(24px,5vw,56px)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.display{font-size:clamp(48px,9vw,92px);font-weight:700;font-variation-settings:"wdth" 75;line-height:.92;letter-spacing:-.02em;margin:0 0 20px}
+.display span{color:var(--pos)}
+.lead{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:30em;margin:0 0 28px}
+.preview{display:grid;gap:12px}
+.preview .block{padding:10px 16px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;counter-reset:s;border-top:1px solid var(--line);margin-top:8px}
+.how li{list-style:none;counter-increment:s;padding:22px 24px 8px 0;display:grid;gap:6px;align-content:start}
+.how li::before{content:counter(s);font:700 44px/1 var(--sans);font-variation-settings:"wdth" 75;color:var(--pos)}
+.how b{font-size:20px;font-weight:600}
+.how span{color:var(--mute)}
+@media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}.how li{padding-right:0;border-bottom:1px solid var(--line);padding-bottom:20px}}
+.sec{font-size:clamp(28px,4vw,40px);font-variation-settings:"wdth" 82;margin:clamp(40px,7vw,80px) 0 18px}
+.feature{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.feature .big-tile{background:var(--btn);color:var(--onbtn);border-radius:var(--r);padding:clamp(22px,4vw,36px);display:grid;gap:12px;align-content:end;min-height:300px}
+.feature .big-tile h3{font-size:clamp(28px,4vw,40px);font-variation-settings:"wdth" 80}
+.feature .big-tile p{margin:0;opacity:.75;max-width:28em}
+.feature .big-tile .ph{font-size:44px;color:var(--pos)}
+.feature ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.feature li{padding:18px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.feature li:first-child{padding-top:4px}
+.feature li:last-child{border-bottom:0}
+.feature li b{font-size:19px;font-weight:600}
+.feature li span{color:var(--mute)}
+@media(max-width:860px){.feature{grid-template-columns:minmax(0,1fr)}.feature .big-tile{min-height:220px}}
+.foot{margin-top:clamp(40px,7vw,72px);padding:24px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 .auth{max-width:440px;margin:clamp(4px,4vw,40px) auto 0}
-.code{display:inline-block;font-size:30px;line-height:1;letter-spacing:.22em;padding:12px 10px 12px 18px;border:2px dashed var(--pri);border-radius:12px;color:var(--pri)}
-.gitem{display:flex;gap:8px;align-items:stretch;padding:6px 0}
-.gitem>button:first-child{flex:1;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:10px 14px}
-.gitem>button:first-child span{font-weight:500}
-.gitem.on>button:first-child{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}
 
-/* bottom bar on phones: a floating dock with a raised Add button; pill tabs under the header on wide screens */
+/* bottom dock on phones with a raised Add; pill tabs under the header on wide screens */
 nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  max-width:520px;margin:0 auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 32px light-dark(rgb(15 23 42/.14),rgb(0 0 0/.55))}
+  max-width:520px;margin:0 auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px light-dark(rgb(20 22 21/.12),rgb(0 0 0/.6))}
 body:not([data-mode=app]) nav.tabs{display:none}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700;border-radius:18px}
-nav.tabs .ic{position:relative;display:grid;place-items:center;width:54px;height:30px;border-radius:999px}
-nav.tabs svg{width:22px;height:22px}
-nav.tabs a[aria-current=page]{color:var(--pri)}
-nav.tabs a[aria-current=page] .ic{background:color-mix(in srgb,var(--pri) 15%,transparent)}
-nav.tabs a.fab .ic{width:52px;height:52px;margin-top:-26px;background:var(--pri);color:var(--onpri);border:5px solid var(--card);box-sizing:content-box}
-nav.tabs a.fab svg{width:26px;height:26px}
-.badge{position:absolute;top:-6px;right:2px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--haldi);color:#1a1300;font-size:12px;font-weight:800;line-height:20px;text-align:center}
-@media(min-width:821px){
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;border-radius:22px;touch-action:manipulation}
+nav.tabs .ic{position:relative;display:grid;place-items:center;width:56px;height:30px;border-radius:999px;font-size:23px}
+nav.tabs a[aria-current=page]{color:var(--ink)}
+nav.tabs a[aria-current=page] .ic{background:var(--tint)}
+nav.tabs a.fab .ic{width:54px;height:54px;margin-top:-26px;background:var(--btn);color:var(--onbtn);border:5px solid var(--bg);box-sizing:content-box;font-size:26px}
+.badge{position:absolute;top:-5px;right:4px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--neg);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;font-family:var(--sans)}
+@media(min-width:861px){
   body{padding-bottom:40px}
-  nav.tabs{position:sticky;top:12px;bottom:auto;width:max-content;max-width:none;margin:18px auto 0;grid-auto-columns:auto;gap:4px;border-radius:999px;box-shadow:0 4px 18px light-dark(rgb(15 23 42/.08),rgb(0 0 0/.4))}
-  nav.tabs a{flex-direction:row;min-height:44px;padding:0 18px 0 12px;font-size:15px;border-radius:999px;gap:6px}
-  nav.tabs .ic,nav.tabs a.fab .ic{width:24px;height:24px;margin:0;border:0;background:none!important;color:inherit}
-  nav.tabs a.fab svg,nav.tabs svg{width:20px;height:20px}
-  nav.tabs a[aria-current=page]{background:color-mix(in srgb,var(--pri) 13%,transparent)}
-  nav.tabs a.fab{background:var(--pri);color:var(--onpri)}
+  nav.tabs{position:sticky;top:12px;bottom:auto;width:max-content;max-width:none;margin:18px auto 0;grid-auto-columns:auto;gap:2px;border-radius:999px;box-shadow:none}
+  nav.tabs a{flex-direction:row;min-height:44px;padding:0 18px 0 12px;font-size:16px;border-radius:999px;gap:6px}
+  nav.tabs .ic,nav.tabs a.fab .ic{width:24px;height:24px;margin:0;border:0;background:none!important;color:inherit;font-size:20px}
+  nav.tabs a[aria-current=page]{background:var(--tint)}
+  nav.tabs a.fab{background:var(--btn);color:var(--onbtn)}
   .badge{position:static;margin-left:2px}
 }
 
+.plan-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0}
+.plan-row+.plan-row{border-top:1px solid var(--line)}
+label.btn{margin:0}
+
 /* toast */
-#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 24px);width:min(520px,calc(100% - 32px));z-index:20;background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:12px;font-size:15px;font-weight:500;white-space:pre-line;border-left:5px solid var(--haldi)}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px) + 26px);width:min(520px,calc(100% - 32px));z-index:30;background:var(--btn);color:var(--onbtn);padding:13px 18px;border-radius:16px;font-size:16px;white-space:pre-line}
 body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 #status:empty{display:none}
-@media(min-width:821px){#status{bottom:24px}}
+@media(min-width:861px){#status{bottom:24px}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){
-  button,.btn,nav.tabs a,nav.tabs .ic,input,select{transition:background-color .15s,border-color .15s,color .15s,filter .15s,box-shadow .15s}
-  button:active,.btn:active{transform:translateY(1px)}
-  #status{animation:rise .2s ease-out}
-  @keyframes rise{from{opacity:0;translate:0 8px}}
+  button,.btn,nav.tabs a,nav.tabs .ic,input,select,.person{transition:background-color .15s,border-color .15s,color .15s,opacity .15s,box-shadow .15s,transform .12s}
+  button:active,.btn:active,.person:active{transform:scale(.98)}
+  #status{animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+  dialog[open] .sheet{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes up{from{translate:0 40px;opacity:.4}}
 }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
-  <symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
-  <symbol id="i-bills" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
-  <symbol id="i-khata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H20v-3"/><path d="M8 7h8"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-group" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-  <symbol id="i-check"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
-  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
-</svg>
-
 <header class="band">
   <div class="wrap">
     <div class="brand">
-      <a href="#" aria-label="Hisaab home" style="display:flex"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="2" width="32" height="36" rx="6" style="fill:var(--pri)"/><path d="M11 2v36" stroke="#ef9f9f" stroke-width="2"/><path d="M15 2v36" stroke="#ef9f9f" stroke-width="1"/><text x="26" y="28" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="20" style="fill:var(--onpri)">₹</text></svg></a>
+      <a href="#" aria-label="Hisaab home" style="display:flex"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" style="fill:var(--btn)"/><path d="M9.5 0v40M12.5 0v40" stroke="#e9a3a0" stroke-width="1.4"/><text x="26" y="28.5" text-anchor="middle" font-family="Anek Latin,sans-serif" font-weight="700" font-size="22" style="fill:var(--onbtn)">₹</text></svg></a>
       <div>
         <h1>Hisaab</h1>
-        <p class="sub tagline" id="sub">The flat's khata. Split by item, settle in the fewest payments.</p>
+        <p class="sub tagline" id="sub">The flat's khata</p>
       </div>
     </div>
     <div class="tools">
       <div id="me-wrap"><label for="me" class="sr">I am</label><select id="me"><option value="">Choose your name</option></select></div>
-      <a class="btn" href="#login" id="login-link" hidden>Log in</a>
       <button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode"></button>
-      <a class="avatar" href="#groups" id="acct" hidden aria-label="Your account and groups"></a>
+      <a class="av" href="#profile" id="acct" hidden aria-label="Your profile" style="text-decoration:none"></a>
     </div>
   </div>
 </header>
 
 <nav class="tabs" aria-label="Sections">
-  <a href="#home" data-nav="home"><span class="ic"><svg aria-hidden="true"><use href="#i-home"/></svg></span>Home</a>
-  <a href="#bills" data-nav="bills"><span class="ic"><svg aria-hidden="true"><use href="#i-bills"/></svg><span class="badge" id="badge" hidden></span></span>Bills</a>
-  <a href="#add" data-nav="add" class="fab"><span class="ic"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Add</a>
-  <a href="#khata" data-nav="khata"><span class="ic"><svg aria-hidden="true"><use href="#i-khata"/></svg></span>Khata</a>
-  <a href="#groups" data-nav="groups" id="nav-groups" hidden><span class="ic"><svg aria-hidden="true"><use href="#i-group"/></svg></span>Groups</a>
+  <a href="#home" data-nav="home"><span class="ic"><i class="ph ph-house" aria-hidden="true"></i></span>Home</a>
+  <a href="#bills" data-nav="bills"><span class="ic"><i class="ph ph-receipt" aria-hidden="true"></i><span class="badge" id="badge" hidden></span></span>Bills</a>
+  <a href="#add" data-nav="add" class="fab"><span class="ic"><i class="ph ph-plus" aria-hidden="true"></i></span>Add</a>
+  <a href="#khata" data-nav="khata"><span class="ic"><i class="ph ph-book-open-text" aria-hidden="true"></i></span>Khata</a>
+  <a href="#profile" data-nav="profile" id="nav-profile" hidden><span class="ic"><i class="ph ph-user-circle" aria-hidden="true"></i></span>Profile</a>
 </nav>
 
 <main>
@@ -260,37 +307,44 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
   <section class="band" data-view="welcome" aria-labelledby="w-h" hidden>
     <div class="wrap hero">
       <div>
-        <p class="eyebrow">For flatmates, trips and friends</p>
-        <h2 id="w-h" class="display">The flat's khata, <em>sorted.</em></h2>
-        <p class="lead">Split rent, groceries and that Blinkit order item by item. Everyone confirms their share, and Hisaab tells you who pays whom in the fewest payments.</p>
+        <h2 id="w-h" class="display">The flat's khata, <span>sorted.</span></h2>
+        <p class="lead">Split rent and groceries item by item, see who owes whom, and pay back by scanning their UPI QR.</p>
         <div class="row"><a class="btn go lg" href="#signup">Create your ID</a><a class="btn lg" href="#login">Log in</a></div>
-        <p class="mute">Free. Works in your phone's browser, no app to install.</p>
       </div>
-      <div class="readout get demo" aria-hidden="true">
-        <span class="stamp">lena</span>
-        <div class="big">Akshat owes you ₹100</div>
-        <p>Blinkit order · ₹300 · paid by you</p>
-        <div class="demo-items">
-          <div><span>Rice, 5 kg</span><b class="amt">₹200</b><em>You</em></div>
-          <div><span>Cheese slices</span><b class="amt">₹100</b><em class="on">Akshat ✓</em></div>
+      <div class="preview" aria-hidden="true">
+        <div class="hero-card owe">
+          <span class="stamp">देना</span>
+          <p class="hero-k">Overall, you owe</p>
+          <div class="big">₹400</div>
+          <p class="mute">Aadi ₹250, Riya ₹150</p>
+        </div>
+        <div class="block">
+          <div class="person"><span class="av">AD</span><span class="pn"><b>Aadi</b><span>You owe</span></span><span class="amt neg">₹250</span><i class="ph ph-caret-right"></i></div>
+          <div class="person"><span class="av">RI</span><span class="pn"><b>Riya</b><span>You owe</span></span><span class="amt neg">₹150</span><i class="ph ph-caret-right"></i></div>
+          <div class="person"><span class="av">AV</span><span class="pn"><b>Avik</b><span>Settled up</span></span><span class="amt">₹0</span><i class="ph ph-caret-right"></i></div>
         </div>
       </div>
     </div>
     <div class="wrap">
-      <h2 class="sec">How it works</h2>
-      <ol class="steps">
-        <li><b>Make your ID</b><span>Sign up with your email. You get a person code like <code>K7Q3MX</code>.</span></li>
-        <li><b>Make a group</b><span>Call it “GYC Flat No. 1471” and add your flatmates by typing their person codes.</span></li>
-        <li><b>Add bills</b><span>Everyone ticks what was theirs and confirms. The khata keeps itself.</span></li>
+      <ol class="how">
+        <li><b>Make your ID</b><span>Sign up with your email and get a person code like <code>K7Q3MX</code>.</span></li>
+        <li><b>Start a group</b><span>Name it “GYC Flat No. 1471” and add flatmates by their codes.</span></li>
+        <li><b>Add bills</b><span>Everyone ticks what was theirs. Tax and delivery are shared fairly.</span></li>
       </ol>
-      <h2 class="sec">What you get</h2>
-      <ul class="feats">
-        <li><b>Split by item</b><span>₹300 order, ₹100 was Akshat's? He ticks it, he owes ₹100. Tax and delivery shared fairly.</span></li>
-        <li><b>Everyone confirms</b><span>Each person says “looks right” or flags a problem. Edits ask again.</span></li>
-        <li><b>Your khata</b><span>A running account with each flatmate, and what you spent this month.</span></li>
-        <li><b>Fewest payments</b><span>Settle the whole flat in as few UPI transfers as possible.</span></li>
-      </ul>
-      <div class="foot"><span class="mute">Hisaab · the flat's khata</span><a class="btn go" href="#signup">Get started</a></div>
+      <h2 class="sec">Built for how flats actually split money</h2>
+      <div class="feature">
+        <div class="big-tile">
+          <i class="ph ph-qr-code" aria-hidden="true"></i>
+          <h3>Tap a name, scan, paid.</h3>
+          <p>Everyone keeps their UPI QR on their profile. Tap the person you owe and pay from any UPI app. They get asked to confirm it.</p>
+        </div>
+        <ul>
+          <li><b>Split by item</b><span>A ₹300 Blinkit order where ₹100 was Akshat's? Akshat ticks it and owes ₹100.</span></li>
+          <li><b>Netted per person</b><span>Avik owes you ₹30 and you owe Avik ₹20? You see one number: Avik owes you ₹10.</span></li>
+          <li><b>Everyone confirms</b><span>Each entry and payment is checked by the people in it. Edits ask again.</span></li>
+        </ul>
+      </div>
+      <div class="foot"><span class="mute">Hisaab, the flat's khata. Free, in your phone's browser.</span><a class="btn go" href="#signup">Create your ID</a></div>
     </div>
   </section>
 
@@ -298,76 +352,111 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
   <section class="band" data-view="signup login" aria-labelledby="au-h" hidden>
     <div class="panel auth">
       <nav class="seg" aria-label="Account"><a href="#signup" data-auth="signup">Create ID</a><a href="#login" data-auth="login">Log in</a></nav>
-      <h2 id="au-h" style="margin-top:8px">Create your Hisaab ID</h2>
+      <h2 id="au-h" style="margin-top:12px">Create your Hisaab ID</h2>
       <form id="f-auth">
         <div id="au-name-row"><label for="au-name">Your name</label><input id="au-name" autocomplete="name" maxlength="40" placeholder="Akshat"></div>
         <label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" inputmode="email" required>
         <label for="au-pass">Password</label><input id="au-pass" type="password" minlength="6" required autocomplete="new-password">
         <p class="hint" id="au-msg" aria-live="polite"></p>
-        <button class="go wide lg" id="au-go" style="margin-top:16px">Create ID</button>
+        <button class="go wide lg" id="au-go" style="margin-top:18px">Create ID</button>
       </form>
     </div>
   </section>
 
-  <!-- Account and groups -->
-  <section class="band" data-view="groups" aria-labelledby="g-h" hidden>
-    <div class="narrow">
-      <div class="panel">
-        <h2 id="g-h">Your person code</h2>
-        <div class="row"><span class="code" id="g-code">······</span><button type="button" id="g-copy">Copy code</button></div>
-        <p class="hint">Send it to a friend. They type it in their group to add you.</p>
-        <div class="row" style="margin-top:16px;justify-content:space-between"><span class="mute">Logged in as <b id="g-name"></b> · <span id="g-email"></span></span><button type="button" class="warn" id="logout">Log out</button></div>
+  <!-- Profile: your balances, how people pay you, your code and groups -->
+  <section class="band" data-view="profile" aria-labelledby="pf-h" hidden>
+    <div class="wrap grid2">
+      <div class="col">
+        <div class="pf-head"><span class="av xl" id="pf-av"></span><div><h2 id="pf-h"></h2><span class="mute" id="pf-email"></span></div></div>
+        <section class="block" aria-labelledby="pf-ppl-h">
+          <div class="block-h"><h2 id="pf-ppl-h">Who owes whom</h2><label class="switch"><input type="checkbox" class="simple"> Fewest payments</label></div>
+          <div id="pf-people"></div>
+        </section>
+        <section class="block" aria-labelledby="upi-h">
+          <h2 id="upi-h">How flatmates pay you</h2>
+          <p class="hint" style="margin:0">Add your UPI ID and a screenshot of your UPI QR. People who owe you see it when they tap your name.</p>
+          <form id="f-upi">
+            <div class="qr-edit">
+              <div class="qr-box" id="qr-box"><i class="ph ph-qr-code" aria-hidden="true"></i></div>
+              <div class="col" style="gap:8px;justify-items:start">
+                <label class="btn" for="qr-file"><i class="ph ph-upload-simple" aria-hidden="true"></i>Upload QR</label>
+                <input type="file" id="qr-file" accept="image/*" class="sr">
+                <button type="button" class="warn sm" id="qr-rm" hidden>Remove QR</button>
+              </div>
+            </div>
+            <label for="upi-id">UPI ID</label>
+            <input id="upi-id" placeholder="akshat@okaxis" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100">
+            <p class="hint" id="upi-msg" aria-live="polite"></p>
+            <button class="go wide" id="upi-save" style="margin-top:14px">Save payment details</button>
+          </form>
+        </section>
       </div>
-      <div class="panel">
-        <h2>Your groups</h2>
-        <div id="g-list"></div>
-        <form id="f-group" style="margin-top:8px">
-          <label for="g-new">New group</label>
-          <div class="row"><input id="g-new" maxlength="60" placeholder="GYC Flat No. 1471" required style="flex:1 1 200px"><button class="go">Create group</button></div>
-        </form>
+      <div class="col">
+        <section class="block" aria-labelledby="g-h">
+          <h2 id="g-h">Your person code</h2>
+          <div class="row"><span class="code" id="g-code">······</span><button type="button" id="g-copy"><i class="ph ph-copy" aria-hidden="true"></i>Copy</button></div>
+          <p class="hint">Send it to a flatmate. They type it in their group to add you.</p>
+        </section>
+        <section class="block" aria-labelledby="gl-h">
+          <h2 id="gl-h">Your groups</h2>
+          <div id="g-list"></div>
+          <form id="f-group" style="margin-top:6px">
+            <label for="g-new">New group</label>
+            <div class="row"><input id="g-new" maxlength="60" placeholder="GYC Flat No. 1471" required style="flex:1 1 200px"><button class="go">Create</button></div>
+          </form>
+        </section>
+        <div class="row" style="justify-content:space-between;padding:0 4px"><span class="mute">Logged in as <b id="g-name"></b></span><button type="button" class="warn" id="logout"><i class="ph ph-sign-out" aria-hidden="true"></i>Log out</button></div>
       </div>
     </div>
   </section>
 
   <!-- Home -->
   <section class="band" data-view="home" aria-label="Home">
-    <div class="wrap top">
-      <div class="readout" id="readout">
-        <span class="stamp" id="stamp" aria-hidden="true"></span>
-        <div class="big" id="headline">Add your flatmates to start</div>
-        <p id="subline">Everyone's balance shows here once bills are in.</p>
-        <div class="row">
-          <button type="button" class="btn solid" id="review" hidden></button>
-          <a class="btn" href="#add">Add a bill</a>
+    <div class="wrap grid2">
+      <div class="col">
+        <div class="hero-card" id="readout">
+          <span class="stamp" id="stamp" aria-hidden="true"></span>
+          <p class="hero-k" id="hero-k"></p>
+          <div class="big words" id="headline">Add your flatmates to start</div>
+          <p class="mute" id="subline">Everyone's balance shows here once bills are in.</p>
+          <div class="row">
+            <button type="button" class="btn solid" id="review" hidden></button>
+            <a class="btn" href="#add">Add a bill</a>
+          </div>
         </div>
+        <div id="updates" aria-live="polite"></div>
+        <section class="block" aria-labelledby="ppl-h" id="ppl-block">
+          <div class="block-h"><h2 id="ppl-h">You and each flatmate</h2><label class="switch"><input type="checkbox" class="simple"> Fewest payments</label></div>
+          <div id="people"></div>
+        </section>
       </div>
-      <div class="panel">
-        <h2>Balances</h2>
-        <div id="strips"><p class="mute">No one yet. Add yourself and your flatmates below.</p></div>
-        <form class="row" id="add-member" style="margin-top:12px">
-          <input id="member-name" placeholder="Flatmate's name" maxlength="30" aria-label="Flatmate's name" style="flex:1 1 160px">
-          <button>Add person</button>
-        </form>
-        <form id="add-code" style="margin-top:12px" hidden>
-          <label for="code-in" style="margin-top:0">Add a flatmate by their person code</label>
-          <div class="row"><input id="code-in" placeholder="K7Q3MX" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1 1 140px;text-transform:uppercase;letter-spacing:.12em"><button class="go">Add</button></div>
-          <p class="hint">They find it in Groups after they sign up.</p>
-        </form>
+      <div class="col">
+        <section class="block" aria-labelledby="flat-h">
+          <h2 id="flat-h">The whole flat</h2>
+          <div id="strips"><p class="mute">No one yet. Add yourself and your flatmates below.</p></div>
+          <form class="row" id="add-member" style="margin-top:12px">
+            <input id="member-name" placeholder="Flatmate's name" maxlength="30" aria-label="Flatmate's name" style="flex:1 1 160px">
+            <button>Add person</button>
+          </form>
+          <form id="add-code" style="margin-top:8px" hidden>
+            <label for="code-in">Add a flatmate by their person code</label>
+            <div class="row"><input id="code-in" placeholder="K7Q3MX" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1 1 140px;text-transform:uppercase;letter-spacing:.14em;font-family:var(--mono)"><button class="go">Add</button></div>
+            <p class="hint">They find it on their Profile after signing up.</p>
+          </form>
+        </section>
+        <section class="block" aria-labelledby="plan-h">
+          <h2 id="plan-h">Fewest payments to settle everyone</h2>
+          <div id="plan"><p class="mute">Nothing to settle.</p></div>
+          <div class="row" style="margin-top:14px;justify-content:space-between">
+            <button type="button" id="copy"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Copy summary</button>
+            <button type="button" class="warn" id="fresh">Start fresh</button>
+          </div>
+          <div class="note danger" id="fresh-ask" hidden style="margin-top:12px">
+            <span id="fresh-t"></span>
+            <span class="row"><button type="button" class="warn" id="fresh-yes">Delete everything</button><button type="button" id="fresh-no">Cancel</button></span>
+          </div>
+        </section>
       </div>
-    </div>
-    <div class="wrap top" style="margin-top:16px">
-      <section class="panel" aria-labelledby="plan-h" style="grid-column:1/-1">
-        <h2 id="plan-h">Fewest payments to settle up</h2>
-        <div id="plan"><p class="mute">Nothing to settle.</p></div>
-        <div class="row" style="margin-top:12px;justify-content:space-between">
-          <button type="button" id="copy">Copy summary for WhatsApp</button>
-          <button type="button" class="warn" id="fresh">Start fresh</button>
-        </div>
-        <div class="note danger" id="fresh-ask" hidden style="margin-top:12px">
-          <span id="fresh-t"></span>
-          <span class="row"><button type="button" class="warn" id="fresh-yes">Delete everything</button><button type="button" id="fresh-no">Cancel</button></span>
-        </div>
-      </section>
     </div>
   </section>
 
@@ -402,7 +491,7 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
           <label>Items</label>
           <div class="line head" aria-hidden="true"><span>Item</span><span>Price (₹)</span><span></span></div>
           <div id="lines"></div>
-          <button type="button" id="add-line">+ Add line</button>
+          <button type="button" id="add-line"><i class="ph ph-plus" aria-hidden="true"></i>Add line</button>
           <label for="bill-total">Bill total incl. tax, service and delivery (₹)</label>
           <input id="bill-total" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Leave empty to use the sum of items" aria-describedby="total-hint">
           <p class="hint" id="total-hint">Items nobody ticks stay with the payer. Tax, service charge, delivery and discounts are shared in proportion.</p>
@@ -465,6 +554,26 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
   </section>
 </main>
 
+<dialog id="pay" aria-labelledby="pay-h">
+  <div class="sheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-top"><span class="av lg" id="pay-av"></span><div><h2 id="pay-h"></h2><p class="mute" id="pay-sub" style="margin:0"></p></div><button type="button" class="icon-btn" id="pay-x" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+    <div id="pay-qr-wrap">
+      <div class="qr-big" id="pay-qr"></div>
+      <div class="upi" id="pay-upi-row" hidden><code id="pay-upi"></code><button type="button" class="sm" id="pay-upi-copy"><i class="ph ph-copy" aria-hidden="true"></i>Copy</button></div>
+    </div>
+    <label for="pay-amt">Amount (₹)</label>
+    <input id="pay-amt" type="number" min="0.01" step="0.01" inputmode="decimal">
+    <div class="col">
+      <a class="btn pay lg" id="pay-app" href="#">Open UPI app</a>
+      <button type="button" class="go lg" id="pay-done"></button>
+      <a class="btn" id="pay-remind" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Remind on WhatsApp</a>
+      <button type="button" id="pay-khata"><i class="ph ph-book-open-text" aria-hidden="true"></i>See your khata together</button>
+    </div>
+    <p class="hint" id="pay-hint"></p>
+  </div>
+</dialog>
+
 <div id="status" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
@@ -477,18 +586,19 @@ const fmt = p => '₹' + (p / 100).toLocaleString('en-IN', { minimumFractionDigi
 const toPaise = v => Math.round(parseFloat(v) * 100);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const day = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const icon = n => `<i class="ph ph-${n}" aria-hidden="true"></i>`;
+const initials = n => (n || '?').replace(/\(.*\)/, '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const say = (msg, ms = 4000) => { $('status').textContent = msg; clearTimeout(say.t); if (ms) say.t = setTimeout(() => $('status').textContent = '', ms); };
 
 // ---- views in the URL hash, so the back button and shared links work ----
-// With accounts (config.js): landing and login until you log in, then Groups until you are in one.
+// With accounts (config.js): landing and login until you log in, then Profile until you are in a group.
 const APP = ['home', 'add', 'bills', 'khata'];
 let CLOUD = null; // { sb, ready, user, profile, groups, group } when using your own database
 function allowed() {
   if (!CLOUD) return APP;
   if (!CLOUD.ready) return [];
   if (!CLOUD.user) return ['welcome', 'signup', 'login'];
-  return CLOUD.group ? [...APP, 'groups'] : ['groups'];
+  return CLOUD.group ? [...APP, 'profile'] : ['profile'];
 }
 function route() {
   const ok = allowed(), h = location.hash.slice(1), v = ok.includes(h) ? h : ok[0];
@@ -547,7 +657,7 @@ async function useCloud(cfg) {
   catch { return say('Could not reach Hisaab. Check your internet and reload.', 0); }
   const sb = window.supabase.createClient(cfg.url, cfg.key);
   Object.assign(CLOUD, { sb, user: null, profile: null, group: '' });
-  $('add-member').hidden = true; $('add-code').hidden = false; $('nav-groups').hidden = false;
+  $('add-member').hidden = true; $('add-code').hidden = false; $('nav-profile').hidden = false;
 
   const must = ({ data, error }) => { if (error) throw error; return data; };
   // Show the change at once; if the save fails, write() says so and the next poll restores the truth.
@@ -565,7 +675,7 @@ async function useCloud(cfg) {
     if (!CLOUD.user) return;
     const uid = CLOUD.user.id;
     const [p, gs] = await Promise.all([
-      CLOUD.profile ? null : sb.from('profiles').select('name,code').eq('id', uid).single().then(must),
+      CLOUD.profile ? null : sb.from('profiles').select('name,code,upi,qr').eq('id', uid).single().then(must),
       sb.from('groups').select('id,name,group_members(count)').order('created_at').then(must),
     ]);
     if (CLOUD.user?.id !== uid) return; // logged out meanwhile
@@ -590,7 +700,7 @@ async function useCloud(cfg) {
     }
     const now = JSON.stringify([next, CLOUD.groups, CLOUD.group, CLOUD.profile]);
     if (now === last) return; // nothing new: don't redraw under someone's fingers
-    last = now; Object.assign(S, next); render();
+    last = now; Object.assign(S, next); LOADED = true; render();
     // Only re-route when joining or leaving your last group changes which screens exist; otherwise don't jump.
     if ((document.body.dataset.mode === 'app') !== !!CLOUD.group) route(); else drawHeader();
   };
@@ -641,7 +751,7 @@ $('f-auth').onsubmit = async e => {
     if (error) return msg(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
     if (!data.session) return msg('Check your email for a confirmation link, then log in.', false);
     $('f-auth').reset(); msg('', false);
-    say(up ? `Welcome, ${name}! Your person code is in Groups.` : 'Logged in.');
+    say(up ? `Welcome, ${name}! Your person code is on your Profile.` : 'Logged in.');
   } catch (err) { msg('Could not reach Hisaab: ' + err.message); }
   finally { $('au-go').disabled = false; }
 };
@@ -651,19 +761,21 @@ let leaveArmed = null;
 function drawHeader() {
   const c = CLOUD, g = c?.groups.find(x => x.id === c.group);
   $('me-wrap').hidden = !!c;
-  $('login-link').hidden = !c?.ready || !!c.user || /signup|login/.test(location.hash);
   $('acct').hidden = !c?.user;
-  $('acct').textContent = (c?.profile?.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  $('acct').textContent = initials(c?.profile?.name);
   $('sub').className = g ? 'sub' : 'sub tagline';
-  $('sub').innerHTML = g ? `<a href="#groups">${esc(g.name)} <span aria-hidden="true">▾</span></a>` : "The flat's khata. Split by item, settle in the fewest payments.";
+  $('sub').innerHTML = g ? `<a href="#profile">${esc(g.name)} ${icon('caret-down')}</a>` : "The flat's khata";
 }
 function drawGroups() {
   if (!CLOUD?.user) return;
   const { profile, user, groups, group } = CLOUD;
   $('g-code').textContent = profile?.code || '······';
-  $('g-name').textContent = profile?.name || ''; $('g-email').textContent = user.email;
+  $('g-name').textContent = user.email;
+  $('pf-h').textContent = profile?.name || ''; $('pf-email').textContent = `${groups.find(g => g.id === group)?.name || 'No group yet'}`;
+  $('pf-av').textContent = initials(profile?.name);
+  if (!upiDirty) drawUpiForm();
   $('g-list').innerHTML = groups.length ? groups.map(g => `<div class="gitem${g.id === group ? ' on' : ''}">
-      <button type="button" data-g="${esc(g.id)}"><b>${esc(g.name)}</b><span class="mute">${g.n} ${g.n === 1 ? 'person' : 'people'}${g.id === group ? ' · open now' : ''}</span></button>
+      <button type="button" data-g="${esc(g.id)}"><b>${esc(g.name)}</b><span class="mute">${g.n} ${g.n === 1 ? 'person' : 'people'}${g.id === group ? ', open now' : ''}</span></button>
       <button type="button" class="warn" data-leave="${esc(g.id)}">${leaveArmed === g.id ? 'Tap again to leave' : 'Leave'}</button></div>`).join('')
     : '<p class="mute">No groups yet. Create one below, or send a friend your code so they can add you to theirs. This page updates by itself.</p>';
 }
@@ -715,11 +827,11 @@ $('add-code').onsubmit = e => {
 
 async function connect() {
   const cfg = window.HISAAB_DB;
-  if (!window.claude?.use) { if (cfg?.url && cfg?.key) return useCloud(cfg); route(); return useLocal(); }
+  if (!window.claude?.use) { if (cfg?.url && cfg?.key) return useCloud(cfg); route(); LOADED = true; return useLocal(); }
   route();
   say('Connecting to shared storage…', 0);
   const db = await window.claude.use('db');
-  if (!db) return useLocal('Shared storage is unavailable here, so entries save on this device only.');
+  if (!db) { LOADED = true; return useLocal('Shared storage is unavailable here, so entries save on this device only.'); }
   put = (c, id, d) => db.doc(c + '/' + id).set(d);
   del = (c, id) => db.doc(c + '/' + id).delete();
   const waiting = new Set(Object.keys(S));
@@ -728,7 +840,7 @@ async function connect() {
     db.collection(c).onSnapshot(snap => {
       S[c] = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
       waiting.delete(c);
-      if (!waiting.size) { clearTimeout(timer); if (/Connecting|Still/.test($('status').textContent)) say(''); }
+      if (!waiting.size) { clearTimeout(timer); LOADED = true; if (/Connecting|Still/.test($('status').textContent)) say(''); }
       render();
     }, err => { clearTimeout(timer); say('Could not load data: ' + (err?.message || err), 0); });
   }
@@ -1006,16 +1118,20 @@ $('activity').onclick = e => {
   } else if (b.dataset.edit) {
     startEdit(exp);
   } else if (b.dataset.del) {
-    if (armed !== exp) { armed = exp; b.textContent = 'Tap again to delete'; setTimeout(() => { if (armed === exp) { armed = null; drawActivity(); } }, 4000); return; }
-    armed = null;
-    if (editing?.id === exp) endEdit();
-    write(async () => {
-      for (const [cid, c] of Object.entries(S.claims)) if (c.exp === exp) await del('claims', cid);
-      for (const [cid, c] of Object.entries(S.checks)) if (c.exp === exp) await del('checks', cid);
-      await del('expenses', exp);
-    }, 'Deleted.');
+    removeEntry(exp, b);
   }
 };
+// Two taps to delete, so a stray tap never loses an entry.
+function removeEntry(exp, b) {
+  if (armed !== exp) { armed = exp; b.textContent = 'Tap again to delete'; setTimeout(() => { if (armed === exp) { armed = null; render(); } }, 4000); return; }
+  armed = null;
+  if (editing?.id === exp) endEdit();
+  write(async () => {
+    for (const [cid, c] of Object.entries(S.claims)) if (c.exp === exp) await del('claims', cid);
+    for (const [cid, c] of Object.entries(S.checks)) if (c.exp === exp) await del('checks', cid);
+    await del('expenses', exp);
+  }, 'Deleted.');
+}
 $('activity').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id?.startsWith('note-')) e.target.parentNode.querySelector('[data-send]')?.click();
   if (e.key === 'Escape' && e.target.id?.startsWith('note-')) e.target.parentNode.querySelector('[data-cancel]')?.click();
@@ -1036,35 +1152,244 @@ function fillPeople(people) {
   box.innerHTML = people.map(p => `<label><input type="checkbox" id="eq-${esc(p.id)}" value="${esc(p.id)}" ${off.has(p.id) ? '' : 'checked'}> ${esc(p.name)}</label>`).join('');
 }
 
+// What you and each flatmate owe each other, netted into one number per person: if Avik owes you ₹30
+// and you owe him ₹20, he owes you ₹10. With "Fewest payments" on, it shows your part of the group plan instead.
+let simple = false;
+try { simple = localStorage.getItem('hisaab-simple') === '1'; } catch {}
+document.querySelectorAll('.simple').forEach(c => c.onchange = () => {
+  simple = c.checked;
+  try { localStorage.setItem('hisaab-simple', simple ? '1' : ''); } catch {}
+  render();
+});
+function withEach(people, mine) {
+  return people.filter(p => p.name !== mine).map(p => ({ ...p, amt: simple
+    ? D.plan.reduce((s, x) => s + (x.from === p.name && x.to === mine ? x.amount : x.from === mine && x.to === p.name ? -x.amount : 0), 0)
+    : Settle.pair(D.exps, D.claimsBy, mine, p.name).reduce((s, x) => s + x.d, 0) }))
+    .sort((a, b) => Math.abs(b.amt) - Math.abs(a.amt) || a.name.localeCompare(b.name));
+}
+// A payment between you two that someone still has to confirm.
+const pendingWith = (mine, other) => D.exps.some(e => e.kind === 'payment' && [e.from, e.to].includes(mine) && [e.from, e.to].includes(other) && review(e).some(r => r.st !== 'ok'));
+
 function drawTop(people, mine) {
-  const plan = D.plan, owe = plan.filter(p => p.from === mine), get = plan.filter(p => p.to === mine);
-  $('readout').classList.toggle('owe', !!owe.length);
-  $('readout').classList.toggle('get', !owe.length && !!get.length);
-  let h, s;
-  if (CLOUD && people.length < 2) { h = 'Add your flatmates to start'; s = 'Ask each flatmate for their person code and add it under Balances.'; }
-  else if (!people.length) { h = 'Add your flatmates to start'; s = 'Add yourself and each flatmate in Balances, then pick your name at the top.'; }
-  else if (!mine) { h = plan.length ? `${plan.length} payment${plan.length > 1 ? 's' : ''} to settle up` : 'Everyone is settled (₹0)'; s = 'Pick your name at the top to see what you owe.'; }
-  else if (owe.length) { h = owe.map(p => `You owe ${p.to} ${fmt(p.amount)}`).join(' · '); s = 'Pay them, then tap "Mark paid" below so it is recorded.'; }
-  else if (get.length) { h = get.map(p => `${p.from} owes you ${fmt(p.amount)}`).join(' · '); s = 'Once they pay, tap "Mark paid" below.'; }
-  else { h = 'You are settled (₹0)'; s = plan.length ? 'Others still have payments to settle.' : 'Nobody owes anybody.'; }
-  $('headline').textContent = h; $('subline').textContent = s;
-  $('stamp').textContent = !mine ? '' : owe.length ? 'dena' : get.length ? 'lena' : 'barabar';
+  const rows = mine ? withEach(people, mine) : [], owe = rows.filter(r => r.amt < 0), get = rows.filter(r => r.amt > 0);
+  const net = mine ? D.net[mine] || 0 : 0, plan = D.plan;
+  const list = (xs, f) => xs.map(r => `${r.name} ${fmt(Math.abs(r.amt))}`).join(', ');
+  let k = '', h, s, words = true;
+  if (CLOUD && people.length < 2) { h = 'Add your flatmates to start'; s = 'Ask each flatmate for their person code and add it under The whole flat.'; }
+  else if (!people.length) { h = 'Add your flatmates to start'; s = 'Add yourself and each flatmate under The whole flat, then pick your name at the top.'; }
+  else if (!mine) { h = plan.length ? `${plan.length} payment${plan.length > 1 ? 's' : ''} to settle` : 'Everyone is settled'; s = 'Pick your name at the top to see what you owe.'; }
+  else if (net < 0) { k = 'Overall, you owe'; h = fmt(-net); words = false; s = owe.length ? 'You owe ' + list(owe) + (get.length ? '. ' + get.map(r => `${r.name} owes you ${fmt(r.amt)}`).join(', ') : '') + '.' : ''; }
+  else if (net > 0) { k = 'Overall, you get back'; h = fmt(net); words = false; s = get.length ? get.map(r => `${r.name} owes you ${fmt(r.amt)}`).join(', ') + (owe.length ? '. You owe ' + list(owe) : '') + '.' : ''; }
+  else { h = 'You are settled'; s = owe.length || get.length ? 'Your amounts cancel out. Turn on Fewest payments to skip paying around in a circle.' : plan.length ? 'Others still have payments to settle.' : 'Nobody owes anybody.'; }
+  $('readout').classList.toggle('owe', mine && net < 0);
+  $('readout').classList.toggle('get', mine && net > 0);
+  $('hero-k').textContent = k; $('hero-k').hidden = !k;
+  $('headline').textContent = h; $('headline').classList.toggle('words', words);
+  $('subline').textContent = s; $('subline').hidden = !s;
+  $('stamp').textContent = !mine || people.length < 2 ? '' : net < 0 ? 'देना' : net > 0 ? 'लेना' : 'बराबर';
   const n = mine ? D.exps.filter(needsMe).length : 0;
   $('review').hidden = !n;
   $('review').textContent = `Check ${n} ${n > 1 ? 'entries' : 'entry'} for your OK`;
   $('badge').hidden = !n; $('badge').textContent = n;
   document.querySelector('[data-nav=bills]').setAttribute('aria-label', n ? `Bills, ${n} need your OK` : 'Bills');
 
-  const net = D.net, max = Math.max(1, ...Object.values(net).map(Math.abs));
-  $('strips').innerHTML = people.length ? Object.entries(net).sort((a, b) => b[1] - a[1]).map(([nm, v]) => `<div class="strip">
-    <span class="name">${esc(nm)}${nm === mine ? ' (you)' : ''}</span>
-    <span class="bar"><i class="${v < 0 ? 'neg' : ''}" style="width:${Math.abs(v) / max * 50}%"></i></span>
-    <span class="amt ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}">${v < 0 ? 'owes ' + fmt(-v) : v > 0 ? 'gets ' + fmt(v) : 'settled (₹0)'}</span></div>`).join('')
-    : '<p class="mute">No one yet. Add yourself and your flatmates below.</p>';
+  // One row per flatmate, on Home and on Profile.
+  document.querySelectorAll('.simple').forEach(c => c.checked = simple);
+  const totOwe = owe.reduce((t, r) => t - r.amt, 0), totGet = get.reduce((t, r) => t + r.amt, 0);
+  const html = !mine ? '<p class="mute">Pick your name at the top.</p>' : !rows.length ? '<p class="mute">No flatmates yet.</p>'
+    : `<div class="totals"><div><span>You owe</span><b class="${totOwe ? 'neg' : ''}">${fmt(totOwe)}</b></div><div><span>You get</span><b class="${totGet ? 'pos' : ''}">${fmt(totGet)}</b></div></div>` +
+      rows.map(r => `<button type="button" class="person" data-p="${esc(r.id)}"><span class="av">${esc(initials(r.name))}</span>
+        <span class="pn"><b>${esc(r.name)}</b><span>${r.amt < 0 ? 'You owe' : r.amt > 0 ? 'Owes you' : 'Settled up'}${pendingWith(mine, r.name) ? ', payment awaiting OK' : ''}</span></span>
+        <span class="amt ${r.amt < 0 ? 'neg' : r.amt > 0 ? 'pos' : ''}">${fmt(Math.abs(r.amt))}</span>${icon('caret-right')}</button>`).join('');
+  $('people').innerHTML = html; $('pf-people').innerHTML = html;
+  $('ppl-block').hidden = !mine || !rows.length;
 
-  $('plan').innerHTML = plan.length ? plan.map(p => `<div class="pay"><span><b>${esc(p.from)}</b> pays <b>${esc(p.to)}</b> <b class="amt">${fmt(p.amount)}</b></span>
-    <button data-pay="${esc(JSON.stringify([p.from, p.to, p.amount]))}">Mark paid</button></div>`).join('') : '<p class="mute">Nothing to settle. Everyone is at ₹0.</p>';
+  const max = Math.max(1, ...Object.values(D.net).map(Math.abs));
+  $('strips').innerHTML = people.length ? Object.entries(D.net).sort((a, b) => b[1] - a[1]).map(([nm, v]) => `<div class="strip">
+    <span class="name">${esc(nm)}${nm === mine ? ' (you)' : ''}</span>
+    <span class="amt ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}">${v < 0 ? 'owes ' + fmt(-v) : v > 0 ? 'gets ' + fmt(v) : 'settled'}</span>
+    <span class="bar"><i class="${v < 0 ? 'neg' : ''}" style="width:${Math.abs(v) / max * 50}%"></i></span></div>`).join('')
+    : '<p class="mute">No one yet. Add yourself and your flatmates below.</p>';
+  $('plan').innerHTML = plan.length ? plan.map(p => `<div class="plan-row"><span><b>${esc(p.from)}</b> pays <b>${esc(p.to)}</b> <b class="amt">${fmt(p.amount)}</b></span>
+    <button type="button" class="sm" data-pay="${esc(JSON.stringify([p.from, p.to, p.amount]))}">Mark paid</button></div>`).join('') : '<p class="mute">Nothing to settle. Everyone is at ₹0.</p>';
+  drawUpdates(mine);
 }
+document.querySelectorAll('#people, #pf-people').forEach(el => el.onclick = e => { const b = e.target.closest('[data-p]'); if (b) openPay(b.dataset.p); });
+
+// ---- payment updates: confirm money someone says they sent you, and hear back about yours ----
+function drawUpdates(mine) {
+  const out = [];
+  if (mine) for (const e of D.exps) {
+    if (e.kind !== 'payment' || ![e.from, e.to].includes(mine)) continue;
+    const rv = review(e), meR = rv.find(r => r.n === mine), other = e.from === mine ? e.to : e.from, oR = rv.find(r => r.n === other);
+    const id = esc(e.id), amt = `<b>${fmt(e.total)}</b>`;
+    if (meR?.st === 'wait') out.push(`<div class="update"><span class="ic">${icon('hand-coins')}</span><div>
+      <p>${e.to === mine ? `<b>${esc(e.from)}</b> says they paid you ${amt}.` : `<b>${esc(e.to)}</b> recorded ${amt} from you.`}</p>
+      <div class="row"><button type="button" class="go sm" data-ok="1" data-exp="${id}">${e.to === mine ? 'Got it' : 'Yes, I paid'}</button>
+      <button type="button" class="sm warn" data-no="1" data-exp="${id}">${e.to === mine ? "Didn't get it" : "I didn't"}</button></div></div></div>`);
+    else if (oR?.st === 'issue') out.push(`<div class="update bad"><span class="ic">${icon('warning')}</span><div>
+      <p><b>${esc(other)}</b> says the ${amt} payment is wrong: “${esc(oR.note)}”. Sort it out, then edit or delete it.</p>
+      <div class="row"><button type="button" class="sm" data-edit="1" data-exp="${id}">Edit</button>
+      <button type="button" class="sm warn" data-del="1" data-exp="${id}">${armed === e.id ? 'Tap again to delete' : 'Delete payment'}</button></div></div></div>`);
+  }
+  $('updates').innerHTML = out.slice(0, 6).join('');
+}
+$('updates').onclick = e => {
+  const b = e.target.closest('button'), ex = b && S.expenses[b.dataset.exp];
+  if (!ex || noMe()) return;
+  const mine = myName();
+  if (b.dataset.ok) write(() => check(b.dataset.exp, ex, D.claimsBy[b.dataset.exp]), 'Confirmed. They will see it.');
+  else if (b.dataset.no) write(() => check(b.dataset.exp, ex, D.claimsBy[b.dataset.exp], 'issue', ex.to === mine ? "Didn't receive it" : "I didn't pay this"), 'Sent. They will see your reply.');
+  else if (b.dataset.edit) startEdit(b.dataset.exp);
+  else if (b.dataset.del) removeEntry(b.dataset.exp, b);
+};
+
+// Pop-up note for news since you last looked: money sent to you, and replies to payments you made.
+// shortcut: only while Hisaab is open (5 s polling); phone notifications with the app closed need a push server.
+let LOADED = false;
+function notify(mine) {
+  if (!LOADED || !mine) return;
+  const key = 'hisaab-seen:' + (CLOUD?.user?.id || me), msgs = [], now = [];
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(key)); } catch {}
+  for (const e of D.exps) {
+    if (e.kind !== 'payment' || ![e.from, e.to].includes(mine)) continue;
+    const other = e.from === mine ? e.to : e.from, oR = review(e).find(r => r.n === other);
+    if (e.by && e.by !== mine) now.push(['p' + e.id, e.to === mine ? `${e.from} says they paid you ${fmt(e.total)}. Confirm it on Home.` : `${e.to} recorded ${fmt(e.total)} from you. Check it on Home.`]);
+    if (e.by === mine && oR && oR.st !== 'wait') now.push([oR.st + e.id, oR.st === 'ok' ? `${other} confirmed the ${fmt(e.total)} payment.` : `${other} says the ${fmt(e.total)} payment is wrong.`]);
+  }
+  const ids = now.map(x => x[0]);
+  if (seen) for (const [k, m] of now) if (!seen.includes(k)) msgs.push(m);
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
+  if (msgs.length) say(msgs.slice(0, 3).join('\n'), 8000);
+}
+
+// ---- pay sheet: their UPI QR, a UPI app link, and recording the payment ----
+let payWith = null;
+const qrCache = {};
+function payState() {
+  const p = S.members[payWith], mine = myName();
+  if (!p || !mine) return null;
+  const r = withEach(names(), mine).find(x => x.id === payWith);
+  return { name: p.name, amt: r?.amt || 0, info: qrCache[payWith] };
+}
+function drawPayQr() {
+  const st = payState();
+  if (!st) return;
+  const info = st.info, upiOk = /^[A-Za-z0-9._-]{2,255}@[A-Za-z0-9.-]{2,64}$/.test(info?.upi || '');
+  $('pay-qr').innerHTML = !CLOUD ? `<p>UPI QR codes need accounts. Pay ${esc(st.name)} as usual, then record it below.</p>`
+    : !info ? '<p>Loading QR…</p>'
+    : info.qr?.startsWith('data:image/') ? `<img src="${esc(info.qr)}" alt="${esc(st.name)}'s UPI QR code">`
+    : `<p>${esc(st.name)} hasn't added a UPI QR yet.${upiOk ? ' Use their UPI ID below.' : ''}</p>`;
+  $('pay-upi-row').hidden = !upiOk; $('pay-upi').textContent = upiOk ? info.upi : '';
+  payLinks();
+}
+function payLinks() {
+  const st = payState();
+  if (!st) return;
+  const a = toPaise($('pay-amt').value), ok = a > 0, upi = $('pay-upi').textContent, owe = st.amt <= 0;
+  $('pay-app').hidden = !owe || !upi;
+  $('pay-app').href = upi ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(st.name)}${ok ? '&am=' + (a / 100).toFixed(2) : ''}&cu=INR&tn=Hisaab` : '#';
+  $('pay-done').textContent = owe ? `I've paid ${ok ? fmt(a) : ''}`.trim() : `${st.name} paid me ${ok ? fmt(a) : ''}`.trim();
+  $('pay-done').disabled = !ok;
+  const myUpi = CLOUD?.profile?.upi;
+  $('pay-remind').hidden = owe;
+  $('pay-remind').href = 'https://wa.me/?text=' + encodeURIComponent(`Hi ${st.name}, Hisaab says you owe me ${fmt(a || st.amt)}.${myUpi ? ' My UPI ID: ' + myUpi : ''}`);
+}
+async function openPay(id) {
+  if (noMe() || !S.members[id]) return;
+  payWith = id;
+  const st = payState(), owe = st.amt < 0, get = st.amt > 0;
+  $('pay-av').textContent = initials(st.name);
+  $('pay-h').textContent = st.name;
+  $('pay-sub').innerHTML = owe ? `You owe <b class="neg">${fmt(-st.amt)}</b>` : get ? `Owes you <b class="pos">${fmt(st.amt)}</b>` : 'You are settled up';
+  $('pay-qr-wrap').hidden = get;
+  $('pay-amt').value = st.amt ? Math.abs(st.amt) / 100 : '';
+  $('pay-hint').textContent = owe ? 'Scan the QR or open your UPI app, pay, then tap the button so it is recorded. They get asked to confirm.'
+    : get ? `Got the money? Record it here and ${st.name} will be asked to confirm.` : 'Record a payment if you sent money anyway.';
+  drawPayQr();
+  $('pay').showModal();
+  if (CLOUD && !get) {
+    const { data } = await CLOUD.sb.from('profiles').select('upi,qr').eq('id', id).maybeSingle();
+    qrCache[id] = data || {};
+    if (payWith === id && $('pay').open) drawPayQr();
+  }
+}
+$('pay-amt').oninput = payLinks;
+$('pay-x').onclick = () => $('pay').close();
+$('pay').onclick = e => { if (e.target === $('pay')) $('pay').close(); };
+$('pay').onclose = () => { payWith = null; };
+$('pay-upi-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('pay-upi').textContent); say('UPI ID copied.'); } catch { say($('pay-upi').textContent, 0); }
+};
+$('pay-done').onclick = () => {
+  const st = payState(), a = toPaise($('pay-amt').value), mine = myName();
+  if (!st || !(a > 0)) return;
+  if (editing) endEdit();
+  const [from, to] = st.amt <= 0 ? [mine, st.name] : [st.name, mine];
+  saveEntry({ kind: 'payment', title: 'Payment', from, to, total: a }, `Recorded ${fmt(a)}. ${to === mine ? from : to} will be asked to confirm.`);
+  $('pay').close();
+};
+$('pay-khata').onclick = () => {
+  const n = S.members[payWith]?.name;
+  $('pay').close();
+  go('khata');
+  if (n) { $('kh-with').value = n; render(); }
+};
+
+// ---- your UPI details: a UPI ID and a picture of your QR, kept small ----
+let upiDirty = false, qrNew;
+function drawUpiForm() {
+  const p = CLOUD?.profile, qr = qrNew !== undefined ? qrNew : p?.qr;
+  $('upi-id').value = p?.upi || '';
+  $('qr-box').innerHTML = qr ? `<img src="${esc(qr)}" alt="Your UPI QR code">` : icon('qr-code');
+  $('qr-rm').hidden = !qr;
+}
+const qrPreview = () => {
+  $('qr-box').innerHTML = qrNew ? `<img src="${esc(qrNew)}" alt="Your UPI QR code">` : icon('qr-code');
+  $('qr-rm').hidden = !qrNew;
+};
+$('upi-id').oninput = () => { upiDirty = true; };
+$('qr-rm').onclick = () => { qrNew = ''; upiDirty = true; qrPreview(); };
+$('qr-file').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f);
+    let box = { x: 0, y: 0, width: bmp.width, height: bmp.height }, upi = '';
+    // Where the browser can read QR codes (Chrome on Android), crop to the code and fill in the UPI ID from it.
+    if ('BarcodeDetector' in window) try {
+      const [c] = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bmp);
+      if (c) {
+        const m = Math.max(c.boundingBox.width, c.boundingBox.height) * 0.08;
+        box = { x: Math.max(0, c.boundingBox.x - m), y: Math.max(0, c.boundingBox.y - m), width: Math.min(bmp.width, c.boundingBox.width + 2 * m), height: Math.min(bmp.height, c.boundingBox.height + 2 * m) };
+        if (/^upi:/i.test(c.rawValue)) upi = new URL(c.rawValue.replace(/^upi:\/\//i, 'https://x/')).searchParams.get('pa') || '';
+      }
+    } catch {}
+    const k = Math.min(1, 640 / Math.max(box.width, box.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(box.width * k); cv.height = Math.round(box.height * k);
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(bmp, box.x, box.y, box.width, box.height, 0, 0, cv.width, cv.height);
+    qrNew = cv.toDataURL('image/jpeg', 0.9); upiDirty = true;
+    qrPreview();
+    if (upi && !$('upi-id').value) $('upi-id').value = upi;
+    $('upi-msg').textContent = upi ? 'Read your UPI ID from the QR. Check it, then save.' : 'Looks good? Add your UPI ID too, then save.';
+  } catch { $('upi-msg').textContent = 'Could not open that picture. Try a screenshot of your QR.'; }
+};
+$('f-upi').onsubmit = e => {
+  e.preventDefault();
+  const upi = $('upi-id').value.trim(), qr = qrNew !== undefined ? qrNew : CLOUD.profile?.qr || '';
+  if (upi && !/^[A-Za-z0-9._-]{2,255}@[A-Za-z0-9.-]{2,64}$/.test(upi)) { $('upi-msg').textContent = 'A UPI ID looks like name@okaxis.'; return $('upi-id').focus(); }
+  write(async () => {
+    const { error } = await CLOUD.sb.from('profiles').update({ upi: upi || null, qr: qr || null }).eq('id', CLOUD.user.id);
+    if (error) throw error;
+    Object.assign(CLOUD.profile, { upi: upi || null, qr: qr || null });
+    qrNew = undefined; upiDirty = false; $('upi-msg').textContent = '';
+    drawUpiForm();
+  }, 'Saved. Flatmates who owe you will see it.');
+};
 
 function drawKhata(people, mine) {
   const others = people.filter(p => p.name !== mine), sel = $('kh-with'), v = sel.value;
@@ -1097,7 +1422,7 @@ function drawMonth(mine) {
   }
   const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), total = rows.reduce((t, r) => t + r[1], 0), max = rows[0]?.[1] || 1;
   $('month').innerHTML = rows.length ? `<div class="khbig">${fmt(total)}</div><p class="mute" style="margin:0 0 6px">Your share of everything in ${now.toLocaleDateString('en-IN', { month: 'long' })}.</p>` +
-    rows.map(([c, v]) => `<div class="strip"><span class="name">${esc(c)}</span><span class="bar"><i class="full" style="width:${v / max * 100}%"></i></span><span class="amt">${fmt(v)}</span></div>`).join('')
+    rows.map(([c, v]) => `<div class="strip"><span class="name">${esc(c)}</span><span class="amt">${fmt(v)}</span><span class="bar"><i class="full" style="width:${v / max * 100}%"></i></span></div>`).join('')
     : '<p class="mute">Nothing this month yet.</p>';
 }
 
@@ -1119,8 +1444,8 @@ function drawActivity() {
   $('activity').innerHTML = list.length ? list.map(e => {
     const id = esc(e.id), rv = review(e), meR = rv.find(r => r.n === mine);
     const tags = rv.map(r => r.st === 'ok' ? `<span class="tag ok">${icon('check')}${esc(r.n)} confirmed</span>`
-      : r.st === 'issue' ? `<span class="tag bad">${icon('alert')}${esc(r.n)}: “${esc(r.note)}”</span>`
-      : `<span class="tag">${esc(r.n)} · waiting</span>`).join('');
+      : r.st === 'issue' ? `<span class="tag bad">${icon('warning-circle')}${esc(r.n)}: “${esc(r.note)}”</span>`
+      : `<span class="tag">${icon('clock')}${esc(r.n)} waiting</span>`).join('');
     const ask = meR && meR.st !== 'ok' ? (openNote === e.id
       ? `<div class="row" style="margin-top:10px"><input id="note-${id}" maxlength="140" placeholder="What looks wrong?" aria-label="What looks wrong" style="flex:1 1 180px"><button class="go" data-send="1" data-exp="${id}">Send</button><button data-cancel="1" data-exp="${id}">Cancel</button></div>`
       : `<div class="row" style="margin-top:10px"><button class="go" data-ok="1" data-exp="${id}">Looks right</button>${meR.st === 'issue' ? '' : `<button class="warn" data-flag="1" data-exp="${id}">Something's wrong</button>`}</div>`) : '';
@@ -1153,6 +1478,7 @@ function render() {
   derive();
   fillPeople(people);
   drawTop(people, mine);
+  notify(mine);
   drawKhata(people, mine);
   drawMonth(mine);
   drawFilters(mine);
@@ -1161,7 +1487,7 @@ function render() {
 
 addEventListener('claude:export', e => e.detail.setRows('#activity', D.exps.map(x => ({
   Date: day(x.at), Entry: x.kind === 'payment' ? `${x.from} paid ${x.to}` : x.title, Category: x.cat || '', 'Paid by': x.paidBy || x.from,
-  Total: fmt(x.total), Status: review(x).map(r => r.n + ': ' + (r.st === 'ok' ? 'confirmed' : r.st === 'issue' ? 'issue — ' + r.note : 'waiting')).join('; '),
+  Total: fmt(x.total), Status: review(x).map(r => r.n + ': ' + (r.st === 'ok' ? 'confirmed' : r.st === 'issue' ? 'issue: ' + r.note : 'waiting')).join('; '),
 }))));
 
 connect();
