@@ -243,6 +243,14 @@ dialog::backdrop{background:rgb(8 9 10/.55)}
 #au-google{margin-top:16px}
 .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:18px 0 2px}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+body:not([data-mode=app]) #v-open{display:none}
+#v-text{width:100%;min-height:84px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--rf);background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+#v-mic[aria-pressed=true]{background:var(--neg);border-color:var(--neg);color:#fff}
+@media(prefers-reduced-motion:no-preference){#v-mic[aria-pressed=true] i{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{scale:1.25}}}
+.for{margin:-2px 0 8px;font-size:14px}
+.for .linkish{font-size:14px;padding:0 2px}
+#v-says{margin:6px 0 0;padding-left:20px}
+#v-says li{margin:4px 0}
 
 /* bottom dock on phones with a raised Add; pill tabs under the header on wide screens */
 nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
@@ -310,6 +318,7 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
     </div>
     <div class="tools">
       <div id="me-wrap"><label for="me" class="sr">I am</label><select id="me"><option value="">Choose your name</option></select></div>
+      <button type="button" class="icon-btn" id="v-open" aria-label="Voice assistant: say a bill"><i class="ph ph-microphone" aria-hidden="true"></i></button>
       <button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode"></button>
       <a class="av" href="#profile" id="acct" hidden aria-label="Your profile" style="text-decoration:none"></a>
     </div>
@@ -521,6 +530,7 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
     <div class="narrow">
       <div class="panel">
         <h2 id="add-h">Add an entry</h2>
+        <button type="button" class="wide" id="v-open2" style="margin-bottom:14px"><i class="ph ph-microphone" aria-hidden="true"></i>Say it instead of typing</button>
         <div class="note soft" id="editing" hidden style="margin-bottom:12px"><span id="editing-t">Editing</span><button type="button" id="edit-cancel">Cancel</button></div>
         <div class="seg" role="group" aria-label="Kind of entry">
           <button type="button" data-tab="bill" aria-pressed="true">By items</button>
@@ -634,6 +644,25 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
       <button type="button" id="pay-khata"><i class="ph ph-book-open-text" aria-hidden="true"></i>See your khata together</button>
     </div>
     <p class="hint" id="pay-hint"></p>
+  </div>
+</dialog>
+
+<dialog id="voice" aria-labelledby="v-h">
+  <div class="sheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-top"><span class="av lg"><i class="ph ph-microphone" aria-hidden="true"></i></span><div><h2 id="v-h">Hisaab assistant</h2><p class="mute" style="margin:0">Say or type a bill, a split or a payment.</p></div><button type="button" class="icon-btn" id="v-x" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+    <div class="seg" role="group" aria-label="Language you speak">
+      <button type="button" data-lang="en-IN" aria-pressed="true">Hinglish or English</button>
+      <button type="button" data-lang="hi-IN" aria-pressed="false" lang="hi">हिंदी</button>
+    </div>
+    <button type="button" class="go lg wide" id="v-mic" aria-pressed="false" style="margin-top:14px"><i class="ph ph-microphone" aria-hidden="true"></i><span id="v-mic-t">Tap and speak</span></button>
+    <label for="v-text">What you said</label>
+    <textarea id="v-text" rows="3" placeholder="1000 ka bill, 200 Akshat ke, 200 Aadi ke, baaki barabar"></textarea>
+    <button type="button" class="wide" id="v-go" style="margin-top:10px">Fill the form</button>
+    <p class="hint" id="v-msg" aria-live="polite"></p>
+    <details class="hint"><summary>Things you can say</summary><ul id="v-says"></ul></details>
+    <div style="margin-top:14px"><label class="switch"><input type="checkbox" id="v-wake"> Listen for “Hello Hisaab”</label>
+      <p class="hint">Only while Hisaab is open on your screen. It stops when you switch apps or lock the phone.</p></div>
   </div>
 </dialog>
 
@@ -1098,7 +1127,7 @@ function startEdit(id) {
   if (e.kind === 'items') {
     showTab('bill');
     $('bill-title').value = e.title; $('bill-payer').value = idOf(e.paidBy); $('bill-cat').value = e.cat || 'Other';
-    lines = e.items.map(it => ({ id: it.id, name: it.name, price: String(it.price / 100) })); drawLines();
+    lines = e.items.map(it => ({ id: it.id, name: it.name, price: String(it.price / 100), ...(it.for?.length ? { for: it.for } : {}) })); drawLines();
     $('bill-total').value = e.total / 100;
   } else if (e.kind === 'equal') {
     showTab('equal');
@@ -1126,10 +1155,11 @@ function drawLines() {
   $('lines').innerHTML = lines.map((l, i) => `<div class="line">
     <input id="ln-name-${i}" value="${esc(l.name)}" placeholder="e.g. Paneer tikka" aria-label="Item ${i + 1} name" data-i="${i}" data-k="name">
     <input id="ln-price-${i}" value="${esc(l.price)}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="Item ${i + 1} price in rupees" data-i="${i}" data-k="price">
-    <button type="button" class="warn" data-rm="${i}" aria-label="Remove item ${i + 1}">×</button></div>`).join('');
+    <button type="button" class="warn" data-rm="${i}" aria-label="Remove item ${i + 1}">×</button></div>${l.for?.length
+    ? `<p class="hint for">For ${esc(l.for.join(', '))}. <button type="button" class="linkish" data-unfor="${i}">Let people tick it instead</button></p>` : ''}`).join('');
 }
 $('lines').oninput = e => { const { i, k } = e.target.dataset; if (k) lines[i][k] = e.target.value; };
-$('lines').onclick = e => { const i = e.target.dataset.rm; if (i != null) { lines.splice(+i, 1); if (!lines.length) lines.push({ id: newId(), name: '', price: '' }); drawLines(); } };
+$('lines').onclick = e => { const u = e.target.dataset.unfor; if (u != null) { delete lines[+u].for; return drawLines(); } const i = e.target.dataset.rm; if (i != null) { lines.splice(+i, 1); if (!lines.length) lines.push({ id: newId(), name: '', price: '' }); drawLines(); } };
 $('add-line').onclick = () => { lines.push({ id: newId(), name: '', price: '' }); drawLines(); $('ln-name-' + (lines.length - 1)).focus(); };
 drawLines();
 
@@ -1201,7 +1231,7 @@ $('f-bill').onsubmit = e => {
   e.preventDefault();
   if (noMe()) return;
   const payer = S.members[$('bill-payer').value]?.name;
-  const items = lines.map(l => ({ id: l.id, name: l.name.trim() || 'Item', price: toPaise(l.price) })).filter(l => l.price > 0);
+  const items = lines.map(l => ({ id: l.id, name: l.name.trim() || 'Item', price: toPaise(l.price), ...(l.for?.length ? { for: l.for.filter(n => idOf(n)) } : {}) })).filter(l => l.price > 0);
   if (!payer) { say('Choose who paid.'); return $('bill-payer').focus(); }
   if (!items.length) { say('Add at least one item with a price.'); return $('ln-price-0').focus(); }
   const sum = items.reduce((s, it) => s + it.price, 0);
@@ -1245,6 +1275,118 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(text); say('Copied. Paste it in your group chat.'); }
   catch { say(text, 0); }
 };
+
+// ---- voice assistant: speak or type a bill; it fills the Add form, you check it and save ----
+// Speech-to-text is the browser's own (Chrome, Safari). Understanding the sentence is Settle.readVoice: no AI service.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const kept = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let vLang = kept('hisaab-lang') === 'hi-IN' ? 'hi-IN' : 'en-IN', rec = null, wakeRec = null, wakeOn = kept('hisaab-wake') === '1', wakeAt = 0;
+const rupees = r => fmt(Math.round(r * 100));
+function heard(v) {
+  if (v.kind === 'payment') return `${v.from} paid ${v.to} ${rupees(v.total)}.`;
+  if (v.kind === 'equal') return `${rupees(v.total)}${v.title ? ' for ' + v.title : ''}, paid by ${v.paidBy}, split equally: ${v.among.join(', ')}.`;
+  return `${rupees(v.total)} bill paid by ${v.paidBy}: ` + v.lines.map(l => l.for.length
+    ? (l.name === 'Shared' ? `rest ${rupees(l.price)} shared by ${l.for.join(', ')}` : `${l.for.join(' & ')} ${rupees(l.price)}`) : `rest ${rupees(l.price)} stays with ${v.paidBy} until someone ticks it`).join(', ') + '.';
+}
+function fillFromVoice(text) {
+  if (!text.trim()) return $('v-msg').textContent = 'Say or type something first.';
+  if (!S.members[me]) return $('v-msg').textContent = 'Choose your name at the top first.';
+  const v = Settle.readVoice(text, names().map(p => p.name), myName());
+  if (v.error) return $('v-msg').textContent = v.error;
+  if (editing) endEdit();
+  if (v.kind === 'payment') {
+    showTab('payment'); clearForm('f-payment');
+    $('pay-from').value = idOf(v.from); $('pay-to').value = idOf(v.to); $('pay-amount').value = v.total;
+  } else if (v.kind === 'equal') {
+    showTab('equal'); clearForm('f-equal');
+    $('eq-title').value = v.title; $('eq-amount').value = v.total; $('eq-payer').value = idOf(v.paidBy);
+    if (v.cat) $('eq-cat').value = v.cat;
+    $('eq-among').querySelectorAll('input').forEach(c => c.checked = v.among.includes(S.members[c.value]?.name));
+  } else {
+    showTab('bill'); clearForm('f-bill');
+    $('bill-title').value = v.title; $('bill-payer').value = idOf(v.paidBy); $('bill-total').value = v.total;
+    if (v.cat) $('bill-cat').value = v.cat;
+    lines = v.lines.map(l => ({ id: newId(), name: l.name, price: String(l.price), ...(l.for.length ? { for: l.for } : {}) }));
+    drawLines();
+  }
+  $('voice').close();
+  go('add');
+  say('Heard: ' + heard(v) + '\nCheck it, then tap Save.', 10000);
+}
+const micUi = on => { $('v-mic').setAttribute('aria-pressed', on); $('v-mic-t').textContent = on ? 'Listening… tap to stop' : 'Tap and speak'; };
+function listen() {
+  if (!SR) return;
+  if (rec) return rec.stop();
+  stopWake();
+  const r = rec = new SR();
+  r.lang = vLang; r.interimResults = true; r.continuous = false;
+  let final = '';
+  r.onresult = e => {
+    const all = [...e.results];
+    $('v-text').value = all.map(x => x[0].transcript).join(' ');
+    if (all.every(x => x.isFinal)) final = $('v-text').value;
+  };
+  r.onerror = e => {
+    $('v-msg').textContent = /not-allowed/.test(e.error) ? 'The microphone is blocked. Allow it for this site in your browser settings, or type instead.'
+      : e.error === 'no-speech' ? "I didn't hear anything. Tap and try again." : e.error === 'aborted' ? '' : "Couldn't listen (" + e.error + '). You can type instead.';
+  };
+  r.onend = () => { if (rec === r) rec = null; micUi(false); if (final.trim()) fillFromVoice(final); };
+  $('v-msg').textContent = '';
+  try { r.start(); micUi(true); } catch { rec = null; }
+}
+function openVoice(after) {
+  const others = names().map(p => p.name).filter(n => n !== myName()), a = (others[0] || 'Aadi').split(' ')[0], b = (others[1] || others[0] || 'Akshat').split(' ')[0];
+  $('v-says').innerHTML = [`1000 ka bill, 200 ${a} ke, 200 ${b} ke, baaki barabar`, 'Rent 15000 sab me barabar', `${a} ne 600 ka khana pay kiya, mere saath barabar`,
+    `Maine ${a} ko 500 diye`, `Dinner 1200 paid by ${a}, split equally between me and ${b}`].map(x => `<li>${esc(x)}</li>`).join('');
+  document.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lang === vLang));
+  $('v-mic').hidden = !SR;
+  $('v-wake').checked = wakeOn; $('v-wake').disabled = !SR;
+  $('v-msg').textContent = SR ? '' : 'Speaking needs Chrome or Safari. You can type it here instead.';
+  if (!$('voice').open) { $('v-text').value = ''; $('voice').showModal(); }
+  if (after) { $('v-text').value = after; fillFromVoice(after); } else if (after === '') listen();
+}
+$('v-open').onclick = () => openVoice();
+$('v-open2').onclick = () => openVoice();
+$('v-mic').onclick = listen;
+$('v-go').onclick = () => fillFromVoice($('v-text').value);
+$('v-text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fillFromVoice($('v-text').value); } };
+$('v-x').onclick = () => $('voice').close();
+$('voice').onclick = e => { if (e.target === $('voice')) $('voice').close(); };
+$('voice').addEventListener('close', () => { rec?.abort(); setTimeout(startWake, 400); });
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+  vLang = b.dataset.lang; keep('hisaab-lang', vLang);
+  document.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('v-wake').onchange = e => {
+  wakeOn = e.target.checked; keep('hisaab-wake', wakeOn ? '1' : '');
+  $('v-msg').textContent = wakeOn ? 'On. Close this and say “Hello Hisaab”, then your bill.' : '';
+  if (!wakeOn) stopWake();
+};
+// "Hello Hisaab": a background listener while the app is open and showing. Chrome stops it every few
+// seconds of silence, so it restarts itself (slower if it keeps failing).
+function startWake() {
+  if (!SR || !wakeOn || wakeRec || rec || document.hidden || $('voice').open || document.body.dataset.mode !== 'app') return;
+  const r = wakeRec = new SR();
+  r.lang = vLang; r.continuous = true; r.interimResults = false;
+  r.onresult = e => {
+    if (document.body.dataset.mode !== 'app') return;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const after = Settle.wake(e.results[i][0].transcript);
+      if (after != null) { stopWake(); openVoice(after.trim()); return; }
+    }
+  };
+  r.onerror = e => {
+    if (/not-allowed/.test(e.error)) { wakeOn = false; keep('hisaab-wake', ''); say('The microphone is blocked, so “Hello Hisaab” is off.'); }
+  };
+  r.onend = () => { if (wakeRec !== r) return; wakeRec = null; setTimeout(startWake, Date.now() - wakeAt < 3000 ? 4000 : 250); };
+  wakeAt = Date.now();
+  try { r.start(); } catch { wakeRec = null; }
+}
+function stopWake() { const r = wakeRec; wakeRec = null; if (r) { r.onend = null; try { r.abort(); } catch {} } }
+document.addEventListener('visibilitychange', () => document.hidden ? stopWake() : startWake());
+addEventListener('hashchange', () => setTimeout(startWake, 400));
+setTimeout(startWake, 1500);
 
 // ---- activity: tick, confirm, flag, edit, delete ----
 let filter = 'all', openNote = null, armed = null, actStale = false;
@@ -1748,7 +1890,7 @@ function drawActivity() {
     else {
       const c = D.claimsBy[e.id] || {};
       body = (e.items || []).map(it => {
-        const takers = Object.keys(c).filter(n => c[n].includes(it.id)), on = takers.includes(mine);
+        const takers = [...new Set([...(it.for || []), ...Object.keys(c).filter(n => c[n].includes(it.id))])], on = (c[mine] || []).includes(it.id);
         return `<div class="item"><span>${esc(it.name)}<br><span class="who">${takers.length ? takers.map(esc).join(', ') : esc(e.paidBy) + ' (nobody ticked)'}</span></span>
           <span class="amt">${fmt(it.price)}</span>
           <button class="mine" data-exp="${id}" data-item="${esc(it.id)}" aria-pressed="${on}" aria-label="${esc(it.name)} was mine">${on ? icon('check') + 'Mine' : 'Mine'}</button></div>`;
