@@ -415,7 +415,13 @@ body:not([data-mode=app]) #status{bottom:calc(env(safe-area-inset-bottom,0px) + 
   <section class="band" data-view="profile" aria-labelledby="pf-h" hidden>
     <div class="wrap grid2">
       <div class="col">
-        <div class="pf-head"><span class="av xl" id="pf-av"></span><div><h2 id="pf-h"></h2><span class="mute" id="pf-email"></span></div></div>
+        <div class="pf-head"><span class="av xl" id="pf-av"></span><div style="flex:1"><h2 id="pf-h"></h2><span class="mute" id="pf-email"></span></div>
+          <button type="button" class="sm" id="me-edit" aria-expanded="false" aria-controls="f-me"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Edit name</button></div>
+        <form id="f-me" class="block" hidden>
+          <label for="me-name">Your name</label>
+          <div class="row"><input id="me-name" maxlength="40" required autocomplete="name" style="flex:1 1 200px"><button class="go" id="me-save">Save</button><button type="button" id="me-cancel">Cancel</button></div>
+          <p class="hint" id="me-msg" aria-live="polite">Changes everywhere: your profile, all your groups and every old bill. Flatmates see it within a few seconds.</p>
+        </form>
         <section class="block" aria-labelledby="pf-ppl-h">
           <div class="block-h"><h2 id="pf-ppl-h">Who owes whom</h2><label class="switch"><input type="checkbox" class="simple"> Fewest payments</label></div>
           <div id="pf-people"></div>
@@ -943,6 +949,28 @@ $('logout').onclick = async () => {
   if (canPush()) await pushOff().catch(() => {}); // this phone stops getting the account's notifications
   await CLOUD.sb.auth.signOut();
   location.hash = 'welcome'; say('Logged out.');
+};
+// Your own name: bills store names, so the rename_me function (supabase.sql) rewrites them in all your groups at once.
+const meForm = open => {
+  $('f-me').hidden = !open; $('me-edit').setAttribute('aria-expanded', open);
+  if (open) { $('me-name').value = CLOUD.profile?.name || ''; $('me-name').focus(); }
+};
+$('me-edit').onclick = () => meForm($('f-me').hidden);
+$('me-cancel').onclick = () => meForm(false);
+$('f-me').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('me-name').value.trim().replace(/\s+/g, ' ');
+  if (!name) return $('me-name').focus();
+  if (name === CLOUD.profile?.name) return meForm(false);
+  $('me-save').disabled = true;
+  const { data, error } = await CLOUD.sb.rpc('rename_me', { new_name: name }).catch(err => ({ error: err }));
+  $('me-save').disabled = false;
+  if (error) { $('me-msg').textContent = error.message; $('me-msg').className = 'hint bad'; return; }
+  if (editing) endEdit(); // an open edit holds the old name
+  CLOUD.profile.name = data; meForm(false);
+  $('me-msg').textContent = 'Changes everywhere: your profile, all your groups and every old bill. Flatmates see it within a few seconds.'; $('me-msg').className = 'hint';
+  await CLOUD.refresh(); drawGroups();
+  say(`Your name is now ${data}.`);
 };
 $('f-rename').onsubmit = e => {
   e.preventDefault();
