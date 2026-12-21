@@ -963,7 +963,9 @@ $('f-me').onsubmit = async e => {
   if (!name) return $('me-name').focus();
   if (name === CLOUD.profile?.name) return meForm(false);
   $('me-save').disabled = true;
-  const { data, error } = await CLOUD.sb.rpc('rename_me', { new_name: name }).catch(err => ({ error: err }));
+  // rpc() gives a thenable without .catch, so try/catch it.
+  let data, error;
+  try { ({ data, error } = await CLOUD.sb.rpc('rename_me', { new_name: name })); } catch (err) { error = err; }
   $('me-save').disabled = false;
   if (error) { $('me-msg').textContent = error.message; $('me-msg').className = 'hint bad'; return; }
   if (editing) endEdit(); // an open edit holds the old name
